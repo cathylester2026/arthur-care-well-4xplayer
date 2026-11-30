@@ -705,7 +705,12 @@ app.addEventListener('click',e=>{
   switch(btn.dataset.action){
 case 'xp-host':xpScreen('host');break;
 case 'xp-join':xpScreen('join');break;
-case 'xp-home':storyHome();break;
+case 'xp-home':xpStop();storyHome();break;
+case 'xp-create-live':xpConnect('host');break;
+case 'xp-join-live':xpConnect('join');break;
+case 'xp-resume-live':xpResumeLive();break;
+case 'xp-refresh-live':xpRefresh();break;
+case 'xp-close-live':xpCloseLive();break;
 case 'xp-rehearse':xpRehearse();break;
     case 'nav-review':navReview(btn.dataset.dest||'portfolio');break;
     case 'nav-return':navReturn();break;
@@ -1117,5 +1122,41 @@ function xpRehearse(){
  xpLocal={tables:t,size:n};app.innerHTML='<div class="shell"><section class="panel"><div class="stage">LOCAL REHEARSAL · NOT A LIVE SESSION</div><h2>'+t+' teams · '+(t*n)+' participant places</h2><p>Proposed workshop configuration. No participant connections or session codes have been created.</p><div class="xp-entry">'+Array.from({length:t},(_,i)=>'<article class="card"><h3>Table '+(i+1)+'</h3><p>'+n+' participant places</p><p>Decision owners: '+[0,1,2].map(j=>'Participant '+(j%n+1)).join(' → ')+'</p></article>').join('')+'</div><div class="actions"><button class="secondary" data-action="xp-host">Edit setup</button><button class="secondary" data-action="xp-home">Home</button></div></section></div>';
 }
 intro=xpHome;
+
+
+/* Connected lobby pilot: bearer-like workshop credentials never appear in share URLs. */
+let xpConnection=null,xpTimer=null,xpBusy=false,xpGeneration=0;
+const xpStop=()=>{clearInterval(xpTimer);xpTimer=null;xpGeneration++;};
+function xpLoad(){try{return JSON.parse(sessionStorage.getItem('cw4-lobby')||'null')}catch{return null}}
+async function xpCall(action,body={}){
+ const r=await fetch(CFG.lobbyUrl,{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.lobbyPublishableKey},body:JSON.stringify({action,...body})});
+ const data=await r.json();if(!r.ok)throw Error(data.error||'Session service unavailable');return data;
+}
+function xpNotice(msg){const e=document.getElementById('xp-status');if(e)e.textContent=msg;}
+function xpScreenLive(mode){
+ xpStop();
+ app.innerHTML='<div class="shell"><div class="topbar"><div class="brand">Arthur · Care Well 4XPlayer</div></div><section class="panel"><div class="stage">CONNECTED LOBBY · PILOT</div><h2>'+(mode==='host'?'Create your workshop':'Join a design team')+'</h2><p>Use table and seat numbers only. No participant names or clinical data are collected.</p><div class="xp-entry">'+(mode==='host'?'<label>Tables<input id="xp-tables" type="number" min="1" max="20" value="6"></label><label>Seats per table<input id="xp-size" type="number" min="1" max="10" value="5"></label>':'<label>Session code<input id="xp-code" maxlength="12" autocomplete="off" autocapitalize="characters"></label><label>Table number<input id="xp-table" type="number" min="1" max="20" value="1"></label>')+'</div><p id="xp-status" role="status"></p><div class="actions"><button class="primary" data-action="'+(mode==='host'?'xp-create-live':'xp-join-live')+'">'+(mode==='host'?'Create live lobby':'Join live lobby')+'</button>'+(xpLoad()?'<button class="secondary" data-action="xp-resume-live">Resume lobby</button>':'')+'<button class="secondary" data-action="xp-home">Home</button></div><p class="small">Lobby connection only. Shared investment rounds and synchronized reveals are not yet enabled.</p></section></div>';
+}
+async function xpConnect(mode){
+ if(xpBusy)return;xpBusy=true;const gen=xpGeneration;xpNotice('Connecting…');
+ try{
+ const body=mode==='host'?{tables:Number(document.getElementById('xp-tables').value),seats:Number(document.getElementById('xp-size').value)}:{code:document.getElementById('xp-code').value.trim().toUpperCase(),table:Number(document.getElementById('xp-table').value)};
+ const d=await xpCall(mode==='host'?'create':'join',body);if(gen!==xpGeneration)return;
+ xpConnection={code:d.session.code,token:d.token,role:d.role};sessionStorage.setItem('cw4-lobby',JSON.stringify(xpConnection));await xpRefresh(true);
+ }catch(e){xpNotice(e.message)}finally{xpBusy=false;}
+}
+async function xpRefresh(start=false){
+ const gen=xpGeneration;if(!xpConnection)return;
+ try{const d=await xpCall('status',xpConnection);if(gen!==xpGeneration)return;xpRenderLobby(d);if(start){clearInterval(xpTimer);xpTimer=setInterval(()=>xpRefresh(),3000);}if(d.session.phase==='closed'){clearInterval(xpTimer);xpTimer=null;}}
+ catch(e){if(gen!==xpGeneration)return;xpNotice(e.message+' · Retry or return home.');}
+}
+function xpRenderLobby(d){
+ const s=d.session,host=d.role==='host',closed=s.phase==='closed';
+ const tables=host?Array.from({length:s.table_count},(_,i)=>i+1):[d.member.table_no];
+ app.innerHTML='<div class="shell"><div class="topbar"><div class="brand">Arthur · Care Well 4XPlayer</div></div><section class="panel"><div class="stage">'+(closed?'SESSION CLOSED':'LIVE LOBBY · '+(host?'FACILITATOR':'PARTICIPANT'))+'</div><h2>'+ (host?'Workshop lobby':'Table '+d.member.table_no+' · Seat '+d.member.seat_no)+'</h2><p>Session code: <strong>'+fesc(s.code)+'</strong></p><p id="xp-status" role="status">'+(closed?'The facilitator closed this session.':host?d.roster.length+' / '+s.table_count*s.seats_per_table+' seats joined':'Waiting for facilitator. Shared gameplay is not enabled in this build.')+'</p><div class="xp-entry">'+tables.map(t=>'<article class="card"><h3>Table '+t+'</h3><p>'+d.roster.filter(x=>x.table_no===t).length+' / '+s.seats_per_table+' joined</p><p>'+Array.from({length:s.seats_per_table},(_,i)=>d.roster.some(x=>x.table_no===t&&x.seat_no===i+1)?'● '+(i+1):'○ '+(i+1)).join(' · ')+'</p></article>').join('')+'</div><div class="actions">'+(host&&!closed?'<button class="secondary" data-action="xp-close-live">Close lobby</button>':'')+'<button class="secondary" data-action="xp-refresh-live">Refresh</button><button class="secondary" data-action="xp-home">Home</button></div></section></div>';
+}
+async function xpResumeLive(){xpConnection=xpLoad();if(xpConnection)await xpRefresh(true);}
+async function xpCloseLive(){if(!xpConnection||xpBusy)return;xpBusy=true;try{await xpCall('close',xpConnection);await xpRefresh();}catch(e){xpNotice(e.message)}finally{xpBusy=false;}}
+xpScreen=xpScreenLive;
 
 render();
