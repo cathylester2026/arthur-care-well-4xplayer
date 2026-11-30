@@ -703,6 +703,10 @@ app.addEventListener('click',e=>{
   const btn=e.target.closest('button[data-action]');if(!btn||btn.disabled)return;
   if(f31?.locked&&['future-toggle','future-confirm','future-invest','future-horizon','future-activate','future-priority','future-next','future-back','future-activation-done','nav-edit'].includes(btn.dataset.action))return;
   switch(btn.dataset.action){
+case 'xp-host':xpScreen('host');break;
+case 'xp-join':xpScreen('join');break;
+case 'xp-home':storyHome();break;
+case 'xp-rehearse':xpRehearse();break;
     case 'nav-review':navReview(btn.dataset.dest||'portfolio');break;
     case 'nav-return':navReturn();break;
     case 'nav-edit':navEdit(btn.dataset.dest);break;
@@ -1091,5 +1095,27 @@ function f37OutcomeArt(i,m){
  if(i===5&&m.status==='helped')id='transition';
  return id?f371Art(id):'<div class="scene36-placeholder"><strong>'+fesc(F32_MOMENTS[i][0])+'</strong><p>'+fesc(m.detail)+'</p></div>';
 }
+
+
+/* 4.0 entry shell. Local rehearsal is deliberately not presented as network play. */
+let xpLocal=null;
+function xpHome(){
+ const saved=load();
+ app.innerHTML='<div class="shell"><div class="topbar"><div class="brand">Arthur · Care Well 4XPlayer</div></div><section class="hero intro-v9"><div class="eyebrow">Airdrie Covenant Health Centre · Digital visioning</div><h1>One campus. Many perspectives.</h1><p>Design the connections that shape Arthur’s experience and the campus of tomorrow.</p><div class="xp-entry">'+[
+ ['practice-start','Learn to play','Try the mechanics without spoilers.'],
+ ['future-start','Explore on my own','Build three futures and experience Arthur’s journey.'],
+ ['xp-join','Join a design team','Shared workshop session · connection required.'],
+ ['xp-host','Facilitate a session','Prepare tables and rehearse workshop setup.']
+ ].map(([a,t,d])=>'<button class="xp-mode" data-action="'+a+'"><strong>'+t+'</strong><span>'+d+'</span></button>').join('')+'</div><div class="actions">'+(fload()?'<button class="secondary" data-action="future-resume">Resume solo portfolio</button>':'')+'<button class="secondary" data-action="begin">Classic journey</button>'+(saved&&saved.screen!=='intro'?'<button class="secondary" data-action="resume">Resume classic journey</button>':'')+'</div></section></div>';
+}
+function xpScreen(mode){
+ app.innerHTML='<div class="shell"><div class="topbar"><div class="brand">Arthur · Care Well 4XPlayer</div></div><section class="panel"><div class="stage">FACILITATED EXPERIENCE · SETUP PILOT</div><h2>'+(mode==='host'?'Prepare your workshop':'Join a design team')+'</h2><p class="lede">Live multi-device sessions are not connected yet. Solo play and practice remain available.</p>'+(mode==='host'?'<div class="xp-entry"><label>Number of tables<input id="xp-tables" type="number" min="1" max="20" value="6"></label><label>Participants per table<input id="xp-size" type="number" min="1" max="10" value="5"></label></div><p>One shared portfolio per table. Rotate decision ownership through the three investment rounds.</p><button class="primary" data-action="xp-rehearse">Preview workshop setup</button>':'<p>Session-code joining will be enabled when the shared session service is configured. No local code will connect separate devices.</p>')+'<div class="actions"><button class="secondary" data-action="xp-home">Return home</button></div></section></div>';
+}
+function xpRehearse(){
+ const t=Number(document.getElementById('xp-tables')?.value),n=Number(document.getElementById('xp-size')?.value);
+ if(!Number.isInteger(t)||t<1||t>20||!Number.isInteger(n)||n<1||n>10){const p=document.createElement('p');p.textContent='Enter 1–20 tables and 1–10 participants per table.';p.setAttribute('role','alert');app.querySelector('.panel').append(p);return;}
+ xpLocal={tables:t,size:n};app.innerHTML='<div class="shell"><section class="panel"><div class="stage">LOCAL REHEARSAL · NOT A LIVE SESSION</div><h2>'+t+' teams · '+(t*n)+' participant places</h2><p>Proposed workshop configuration. No participant connections or session codes have been created.</p><div class="xp-entry">'+Array.from({length:t},(_,i)=>'<article class="card"><h3>Table '+(i+1)+'</h3><p>'+n+' participant places</p><p>Decision owners: '+[0,1,2].map(j=>'Participant '+(j%n+1)).join(' → ')+'</p></article>').join('')+'</div><div class="actions"><button class="secondary" data-action="xp-host">Edit setup</button><button class="secondary" data-action="xp-home">Home</button></div></section></div>';
+}
+intro=xpHome;
 
 render();
