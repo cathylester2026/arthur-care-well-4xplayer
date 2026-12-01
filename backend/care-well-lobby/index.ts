@@ -22,7 +22,7 @@ function possible(order:string[],p:any,h:any):boolean{
  if(t.some((v,j)=>v>BUDGET[j]))return false;
  const k=order.find(k=>p[k]===undefined);return !k||CAT[k].some((opt:any,i:number)=>Object.keys(opt).some(m=>possible(order,{...p,[k]:i},{...h,[k]:m})));
 }
-const fields="table_no,futures,picks,horizons,revision";
+const fields="table_no,futures,picks,horizons,revision,owner_overrides,commitments";
 
 Deno.serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response(null,{headers:cors});
@@ -60,15 +60,38 @@ Deno.serve(async(req)=>{
  if(!host){const r=await db("cw4_members","session_id=eq."+s.id+"&token_hash=eq."+h+"&select=id,table_no,seat_no");if(!r.ok||!r.data[0])return reply({error:"Invalid session credential"},403);member=r.data[0];}
  if(b.action==="close"){if(!host)return reply({error:"Facilitator only"},403);const r=await db("cw4_sessions","id=eq."+s.id+"&select="+sessionFields,"PATCH",{phase:"closed"});if(!r.ok)return reply({error:"Unable to close session"},503);return reply({session:r.data[0],role:"host"});}
  
- const all=await db("cw4_members","session_id=eq."+s.id+"&select=table_no,seat_no&order=table_no,seat_no");
+ const all=await db("cw4_members","session_id=eq."+s.id+"&select=table_no,seat_no,acknowledged_phase,last_seen_at&order=table_no,seat_no");
  if(!all.ok)return reply({error:"Roster unavailable"},503);
  const active=[...new Set(all.data.map((x:any)=>x.table_no))];
  const teams=await db("cw4_teams","session_id=eq."+s.id+"&select="+fields);
  if(!teams.ok)return reply({error:"Team state unavailable"},503);
  const getTeam=(t:number)=>teams.data.find((x:any)=>x.table_no===t);
  const round=/^round[123]$/.test(s.phase)?Number(s.phase.slice(-1)):0;
- const owner=(t:number)=>{const seats=all.data.filter((x:any)=>x.table_no===t).map((x:any)=>x.seat_no);return seats.length?seats[Math.max(0,round-1)%seats.length]:null;};
+ const owner=(t:number)=>{const seats=all.data.filter((x:any)=>x.table_no===t).map((x:any)=>x.seat_no);const override=getTeam(t)?.owner_overrides?.[s.phase];return seats.includes(override)?override:seats.length?seats[(s.phase==="select"?Math.min(3,seats.length-1):Math.max(0,round-1))%seats.length]:null;};
  const ready=(t:number)=>{const a=getTeam(t);return s.phase==='select'?validFutures(a?.futures):round?!!a&&Object.keys(a.picks).length===round:false;};
+
+ if(b.action==='reassign'){
+  if(!host)return reply({error:"Facilitator only"},403);
+  const t=b.table,a=getTeam(t);
+  if(!['select','round1','round2','round3'].includes(s.phase)||b.phase!==s.phase||!a||ready(t)||a.revision!==b.revision||!all.data.some((m:any)=>m.table_no===t&&m.seat_no===b.seat))return reply({error:"Invalid or stale reassignment"},409);
+  const r=await db("cw4_teams","session_id=eq."+s.id+"&table_no=eq."+t+"&revision=eq."+a.revision+"&select="+fields,"PATCH",{owner_overrides:{...a.owner_overrides,[s.phase]:b.seat},revision:a.revision+1});
+  if(!r.ok||!r.data.length)return reply({error:"Decision changed. Refresh."},409);
+  return reply({ok:true});
+ }
+ if(b.action==='ack'){
+  if(host||!member||b.phase!==s.phase||s.phase==='closed')return reply({error:"Invalid acknowledgement"},409);
+  const r=await db("cw4_members","id=eq."+member.id+"&select=id","PATCH",{acknowledged_phase:s.phase,last_seen_at:new Date().toISOString()});
+  return r.ok?reply({ok:true}):reply({error:"Acknowledgement failed"},503);
+ }
+ if(b.action==='commitments'){
+  if(host||!member||s.phase!=='horizons'||b.phase!==s.phase)return reply({error:"Commitment capture is not open"},409);
+  const t=member.table_no,a=getTeam(t),seats=all.data.filter((x:any)=>x.table_no===t).map((x:any)=>x.seat_no);
+  if(!a||member.seat_no!==seats[Math.min(3,seats.length-1)]||a.revision!==b.revision)return reply({error:"Only the team closeout owner may submit"},403);
+  const c=b.commitments;if(!c||!['provision','dependency','assumption'].every(k=>typeof c[k]==='string'&&c[k].trim().length>0&&c[k].length<=500))return reply({error:"Enter all three commitments, up to 500 characters each"},400);
+  const r=await db("cw4_teams","session_id=eq."+s.id+"&table_no=eq."+t+"&revision=eq."+a.revision+"&select="+fields,"PATCH",{commitments:{provision:c.provision.trim(),dependency:c.dependency.trim(),assumption:c.assumption.trim()},revision:a.revision+1});
+  return r.ok&&r.data.length?reply({ok:true}):reply({error:"Commitments changed. Refresh."},409);
+ }
+
  if(b.action==='advance'){
   if(!host)return reply({error:"Facilitator only"},403);
   const idx=phases.indexOf(s.phase);
@@ -104,7 +127,7 @@ Deno.serve(async(req)=>{
  }
  if(b.action!=="status")return reply({error:"Unknown action"},400);
 
- const mr=await db("cw4_members","session_id=eq."+s.id+"&select=table_no,seat_no"+(host?"":"&table_no=eq."+member.table_no)+"&order=table_no,seat_no");
+ const mr=await db("cw4_members","session_id=eq."+s.id+"&select=table_no,seat_no,acknowledged_phase,last_seen_at"+(host?"":"&table_no=eq."+member.table_no)+"&order=table_no,seat_no");
  if(!mr.ok)return reply({error:"Roster unavailable"},503);
  return reply({session:safe,role:host?"host":"participant",member,roster:mr.data,teams:(host?teams.data:teams.data.filter((x:any)=>x.table_no===member.table_no)).map((x:any)=>({...x,owner:owner(x.table_no),ready:ready(x.table_no)})),activeTables:host?active:[member.table_no]});
  }catch{return reply({error:"Session request failed"},500);}
