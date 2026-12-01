@@ -704,7 +704,7 @@ app.addEventListener('click',e=>{
   if(f31?.locked&&['future-toggle','future-confirm','future-invest','future-horizon','future-activate','future-priority','future-next','future-back','future-activation-done','nav-edit'].includes(btn.dataset.action))return;
   if(xpActive){
  const a=btn.dataset.action;
- if(XP_STORY.includes(xpData?.session.phase)&&!['xp-home','xp-refresh-live'].includes(a))return;
+ if(XP_STORY.includes(xpData?.session.phase)&&!['xp-home','xp-refresh-live','xp-ack','xp-save-commitments'].includes(a))return;
  if(a==='future-confirm'){xpCommit();return;}
  if(a==='future-invest'){xpCommit(btn.dataset.option);return;}
  if(a==='future-toggle'){if(!xpTeam()?.ready){futureToggle(btn.dataset.option);xpDraft=[...f31.order];}return;}
@@ -715,6 +715,10 @@ case 'xp-host':xpScreen('host');break;
 case 'xp-join':xpScreen('join');break;
 case 'xp-home':xpExit();break;
 case 'xp-advance':xpAdvance();break;
+case 'xp-projector':xpOpenProjector();break;
+case 'xp-reassign':xpReassign(Number(btn.dataset.table));break;
+case 'xp-ack':xpAck();break;
+case 'xp-save-commitments':xpSaveCommitments();break;
 case 'xp-create-live':xpConnect('host');break;
 case 'xp-join-live':xpConnect('join');break;
 case 'xp-resume-live':xpResumeLive();break;
@@ -1313,5 +1317,93 @@ xpRenderLobby=function(d){
 let xpHostKey='';
 const xpExit42=xpExit;
 xpExit=function(){xpHostKey='';xpExit42();};
+
+
+/* 4.3: facilitation and cross-table comparisons. Existing solo engine remains the source. */
+let xpProjector=null,xpAckKey='',xpCommitDraft={},xpHost43Key='';
+const xpPhase43=()=>xpData?.session.phase;
+const xpDecision43=p=>['select','round1','round2','round3'].includes(p);
+const xpStatusLabel=s=>s==='helped'?'Helped':s==='hurt'?'Needs attention':'Fragile';
+function xpComparisons(d){
+ const p=d.session.phase,limit=/^outcome[0-5]$/.test(p)?Number(p.slice(-1)):['reflection','legacy','horizons','complete'].includes(p)?5:-1;
+ const teams=(d.teams||[]).filter(t=>t.futures.length===3&&Object.keys(t.picks).length===3);
+ if(limit<0||!teams.length)return '';
+ const data=teams.map(t=>({t,e:f34Evaluate(t.picks,t.horizons)}));
+ let html='<section class="panel xp-comparison"><div class="stage">COMPARE THE CONNECTIONS · NOT A LEADERBOARD</div><h2>Arthur today · different design choices</h2><div class="xp-table-scroll"><table><thead><tr><th>Journey moment</th>'+teams.map(t=>'<th>Table '+t.table_no+'</th>').join('')+'</tr></thead><tbody>'+F32_MOMENTS.slice(0,limit+1).map((m,i)=>'<tr><th>'+fesc(m[0])+'</th>'+data.map(({e})=>'<td><span class="xp-status '+e.moments[i].status+'">'+xpStatusLabel(e.moments[i].status)+'</span></td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+ if(/^outcome/.test(p))html+='<div class="xp-entry">'+data.map(({t,e})=>{const m=e.moments[limit];return '<article class="card"><h3>Table '+t.table_no+' · '+xpStatusLabel(m.status)+'</h3>'+f37OutcomeArt(limit,m)+'<p>'+fesc(m.detail)+'</p><p><b>Design insight:</b> '+fesc(m.why)+'</p></article>';}).join('')+'</div>';
+ if(limit===5&&['reflection','legacy','horizons','complete'].includes(p))html+='<h3>ACHC tomorrow · protected provisions</h3><div class="xp-entry">'+data.map(({t,e})=>'<article class="card"><h3>Table '+t.table_no+'</h3><p>Remaining capacity (capital / change / operations): '+e.remaining.join(' / ')+'</p>'+f33Legacy(t.picks,t.horizons).filter(x=>x.horizon!=='deferred').map(x=>'<p><b>'+fesc(x.title)+' · '+f33Status(x.horizon)+'</b><br>'+fesc(x.detail)+'</p>').join('')+(e.reserve?'<p>Response reserve: '+fesc(e.reserve.label)+'</p>':'')+'</article>').join('')+'</div>';
+ return html+'</section>';
+}
+function xpSharedScene(d){
+ const p=d.session.phase,cue=XP_CUES[p]||['Workshop','',''];
+ const scene={campus:'campus',arthur:'portrait',baseline0:'arrival',baseline1:'lab',baseline2:'imaging',baseline3:'consult',disruption:'disruption',reflection:'reflection',legacy:'campus',horizons:'futureHome',complete:'campus'}[p];
+ let html='<section class="panel xp-projection"><div class="stage">ARTHUR · CARE WELL</div><h1>'+fesc(cue[0])+'</h1>';
+ if(p==='lobby')html+='<h2>Join session '+fesc(d.session.code)+'</h2><p>'+d.roster.length+' participants joined</p>';
+ if(scene)html+=f371Art(scene,'xp-projection-img');
+ if(p==='arthur')html+='<p>Arthur, 72, needs laboratory work, imaging and a pre-check consultation before his planned outpatient procedure.</p><p><b>Clarity · Continuity · Confidence</b></p>';
+ if(/^baseline[0-3]$/.test(p)){const stop=BASELINE_STOPS[Number(p.slice(-1))];html+='<h2>'+fesc(stop.question)+'</h2><blockquote>“'+fesc(stop.feel)+'”</blockquote><p>'+fesc(stop.issue)+'</p>';}
+ if(p==='disruption')html+='<p>Arthur’s imaging is delayed. Additional diagnostic review and an independent specialist are needed. Urgent care demand rises at the same time.</p><p>His procedural readiness must be reassessed.</p>';
+ if(xpDecision43(p))html+='<p>'+d.teams.filter(t=>t.ready).length+' of '+d.activeTables.length+' tables committed.</p>';
+ return html+'<div class="reveal-insight"><strong>Discuss together</strong><span>'+fesc(cue[1])+'</span></div></section>'+xpComparisons(d);
+}
+function xpUpdateProjector(d){
+ if(!xpProjector||xpProjector.closed)return;
+ try{xpProjector.document.body.innerHTML='<main class="shell">'+xpSharedScene(d)+'</main>';}catch{}
+}
+function xpOpenProjector(){
+ if(xpData?.role!=='host')return;
+ xpProjector=window.open('','cw4-presentation','popup,width=1280,height=800');
+ if(!xpProjector){xpNotice('Allow pop-ups to open the presentation view.');return;}
+ const doc=xpProjector.document;
+ doc.open();doc.write('<!doctype html><html><head><meta charset="utf-8"><title>Arthur · Workshop presentation</title><base href="'+fesc(new URL('.',location.href).href)+'"><link rel="stylesheet" href="styles.css?v=4.3.0"></head><body></body></html>');doc.close();xpUpdateProjector(xpData);
+}
+async function xpReassign(t){
+ const team=xpData?.teams.find(x=>x.table_no===t),el=document.getElementById('xp-owner-'+t);if(!team||!el||xpPending)return;
+ xpPending=true;try{await xpCall('reassign',{...xpConnection,phase:xpPhase43(),revision:team.revision,table:t,seat:Number(el.value)});await xpRefresh();}catch(e){xpNotice(e.message)}finally{xpPending=false;}
+}
+async function xpAck(){
+ const p=xpPhase43();if(!xpActive||!p||xpData?.role!=='participant')return;
+ try{await xpCall('ack',{...xpConnection,phase:p});xpAckKey=xpData.session.id+':'+p;xpAckButton();}catch(e){xpNotice(e.message);}
+}
+function xpAckButton(){
+ const b=document.querySelector('#xp-ack43');if(!b)return;
+ const done=xpAckKey===xpData.session.id+':'+xpPhase43()||xpData.roster.some(m=>m.seat_no===xpData.member.seat_no&&m.acknowledged_phase===xpPhase43());
+ b.disabled=done;b.textContent=done?'Scene acknowledged ✓':'Ready for discussion';
+}
+function xpCapture(){
+ const t=xpTeam(),p=xpPhase43();if(p!=='horizons'||!t)return '';
+ const seats=xpData.roster.map(m=>m.seat_no).sort((a,b)=>a-b),owner=seats[Math.min(3,seats.length-1)],saved=t.commitments||{};
+ if(xpData.member.seat_no!==owner)return '<section class="panel"><h3>Team commitments</h3><p>Seat '+owner+' records the team’s agreement.</p>'+Object.entries(saved).map(([k,v])=>'<p><b>'+fesc(k)+':</b> '+fesc(v)+'</p>').join('')+'</section>';
+ return '<section class="panel"><h3>Record your team commitments</h3><p>Use design workshop information only; do not enter patient or personal information.</p>'+[['provision','One design provision to protect'],['dependency','One operating dependency to resolve'],['assumption','One assumption to revisit']].map(([k,l])=>'<label class="xp-field">'+l+'<textarea maxlength="500" id="xp-c-'+k+'">'+fesc(xpCommitDraft[k]??saved[k]??'')+'</textarea></label>').join('')+'<button class="primary" data-action="xp-save-commitments">Save team commitments</button></section>';
+}
+async function xpSaveCommitments(){
+ const t=xpTeam();if(!t||xpPending)return;
+ const c=Object.fromEntries(['provision','dependency','assumption'].map(k=>[k,document.getElementById('xp-c-'+k)?.value||'']));
+ xpCommitDraft=c;xpPending=true;try{await xpCall('commitments',{...xpConnection,phase:'horizons',revision:t.revision,commitments:c});xpCommitDraft={};await xpRefresh();xpNotice('Team commitments saved.');}catch(e){xpNotice(e.message)}finally{xpPending=false;}
+}
+const xpRender42=xpRenderLobby;
+xpRenderLobby=function(d){
+ const p=d.session.phase,prev=xpData;
+ if(d.role==='host'&&p!=='closed'){
+  xpData=d;xpActive=false;xpViewKey='';
+  const teams=d.teams||[],active=d.activeTables||[],decision=xpDecision43(p),ready=active.length>0&&(!decision||active.every(n=>teams.find(t=>t.table_no===n)?.ready)),cue=XP_CUES[p]||['Workshop control','',''];
+  const key=JSON.stringify([d.session.id,p,d.roster.map(m=>[m.table_no,m.seat_no,m.acknowledged_phase]),teams]);
+  xpUpdateProjector(d);if(key===xpHost43Key)return;xpHost43Key=key;
+  const saved=teams.filter(t=>Object.keys(t.commitments||{}).length===3).length;
+  app.innerHTML='<div class="shell"><div class="topbar"><div class="brand">Arthur · Care Well 4XPlayer</div></div><section class="panel"><div class="stage">FACILITATOR · '+fesc(p.toUpperCase())+'</div><h2>'+fesc(cue[0])+'</h2><p>Session <strong>'+fesc(d.session.code)+'</strong> · '+d.roster.length+' joined</p><div class="reveal-insight"><strong>Discussion prompt</strong><span>'+fesc(cue[1])+'</span></div><p id="xp-status" role="status">'+(decision?teams.filter(t=>t.ready).length+' / '+active.length+' tables committed':d.roster.filter(m=>m.acknowledged_phase===p).length+' / '+d.roster.length+' participants acknowledged this scene')+'</p><div class="xp-entry">'+Array.from({length:d.session.table_count},(_,i)=>{const n=i+1,t=teams.find(x=>x.table_no===n),seats=d.roster.filter(x=>x.table_no===n);return '<article class="card"><h3>Table '+n+'</h3><p>'+seats.length+'/'+d.session.seats_per_table+' joined · '+seats.filter(m=>m.acknowledged_phase===p).length+' ready</p><p>'+(decision?(t?.ready?'Committed':seats.length?'Decision owner: Seat '+t?.owner:'Empty table'):seats.length?'In session':'Empty table')+'</p>'+(decision&&t&&!t.ready?'<label>Reassign owner<select id="xp-owner-'+n+'">'+seats.map(m=>'<option value="'+m.seat_no+'" '+(m.seat_no===t.owner?'selected':'')+'>Seat '+m.seat_no+'</option>').join('')+'</select></label><button class="secondary" data-action="xp-reassign" data-table="'+n+'">Reassign</button>':'')+'</article>';}).join('')+'</div><div class="actions">'+(cue[2]?'<button class="primary" data-action="xp-advance" '+(ready?'':'disabled')+'>'+fesc(cue[2])+' →</button>':'')+'<button class="secondary" data-action="xp-projector">Open presentation</button><button class="secondary" data-action="xp-refresh-live">Refresh</button><button class="secondary" data-action="xp-close-live">Close session</button><button class="secondary" data-action="xp-home">Home</button></div>'+(p==='horizons'||p==='complete'?'<p>'+saved+' / '+active.length+' tables recorded commitments.</p><div class="xp-entry">'+teams.map(t=>'<article class="card"><h3>Table '+t.table_no+' commitments</h3>'+Object.entries(t.commitments||{}).map(([k,v])=>'<p><b>'+fesc(k)+':</b> '+fesc(v)+'</p>').join('')+'</article>').join('')+'</div>':'')+'</section>'+xpComparisons(d)+'</div>';
+  return;
+ }
+ if(p==='closed'){xpUpdateProjector(d);if(xpProjector&&!xpProjector.closed)xpProjector.document.body.textContent='Workshop closed.';}
+ const before=xpViewKey;if(p==='horizons'&&prev?.session.phase===p){for(const k of ['provision','dependency','assumption']){const e=document.getElementById('xp-c-'+k);if(e)xpCommitDraft[k]=e.value;}}
+ xpRender42(d);
+ if(d.role==='participant'&&xpActive&&XP_STORY.includes(p)){
+  if(before!==xpViewKey||!document.getElementById('xp-ack43')){
+   const shell=app.querySelector('.shell');if(shell){shell.insertAdjacentHTML('beforeend','<div class="actions"><button id="xp-ack43" class="secondary" data-action="xp-ack">Ready for discussion</button></div>'+xpCapture());}
+  }
+  xpAckButton();
+ }
+};
+const xpExit43=xpExit;
+xpExit=function(){xpHost43Key='';xpAckKey='';xpCommitDraft={};if(xpProjector&&!xpProjector.closed)xpProjector.close();xpProjector=null;xpExit43();};
 
 render();
