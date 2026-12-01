@@ -15,7 +15,7 @@ const codeOK=(v:unknown)=>typeof v==="string"&&/^[0-9A-F]{12}$/.test(v);
 const sessionFields="id,code,table_count,seats_per_table,phase,expires_at";
 const CAT:any={"access":[{"now":[3,3,3]},{"now":[2,1,2]},{"now":[2,4,4],"enable":[1,1,0]}],"connected":[{"now":[1,3,2]},{"now":[4,4,3]},{"now":[3,4,5]}],"distributed":[{"now":[2,1,2]},{"now":[2,4,3],"enable":[1,1,0]},{"now":[2,4,3],"enable":[1,2,0]}],"intelligent":[{"now":[2,1,1]},{"now":[3,4,3]},{"now":[2,4,4],"enable":[1,1,0]}],"operations":[{"now":[1,1,1]},{"now":[2,4,4],"enable":[1,1,0]},{"now":[3,5,4],"enable":[2,1,0]}],"adapt":[{"now":[2,1,1]},{"now":[4,3,3]},{"enable":[4,3,1]}]};const BUDGET=[8,8,7];
 
-const phases=['lobby','select','round1','round2','round3','reveal','closed'];
+const phases=["lobby","campus","arthur","baseline0","baseline1","baseline2","baseline3","select","round1","round2","round3","portfolio","disruption","outcome0","outcome1","outcome2","outcome3","outcome4","outcome5","reflection","legacy","horizons","complete","closed"];
 const validFutures=(a:any)=>Array.isArray(a)&&a.length===3&&new Set(a).size===3&&a.every((k:any)=>typeof k==='string'&&Object.hasOwn(CAT,k));
 function possible(order:string[],p:any,h:any):boolean{
  const t=[0,0,0];for(const k of Object.keys(p)){const c=CAT[k]?.[p[k]]?.[h[k]];if(!order.includes(k)||!c)return false;c.forEach((v:number,j:number)=>t[j]+=v);}
@@ -72,9 +72,9 @@ Deno.serve(async(req)=>{
  if(b.action==='advance'){
   if(!host)return reply({error:"Facilitator only"},403);
   const idx=phases.indexOf(s.phase);
-  if(idx<0||idx>=5||b.phase!==s.phase)return reply({error:"Phase changed. Refresh."},409);
+  if(idx<0||idx>=phases.indexOf('complete')||b.phase!==s.phase)return reply({error:"Phase changed. Refresh."},409);
   if(!active.length)return reply({error:"At least one participant must join"},409);
-  if(s.phase!=='lobby'&&!active.every(ready))return reply({error:"Wait for all occupied tables to commit"},409);
+  if(['select','round1','round2','round3'].includes(s.phase)&&!active.every(ready))return reply({error:"Wait for all occupied tables to commit"},409);
   if(s.phase==='lobby'){
    for(const t of active){if(getTeam(t))continue;const r=await db("cw4_teams","select="+fields,"POST",{session_id:s.id,table_no:t});if(!r.ok&&r.status!==409)return reply({error:"Team initialization failed"},503);}
   }
