@@ -13,6 +13,17 @@ async function db(table:string,query:string,method="GET",body?:unknown){
 const valid=(v:unknown)=>typeof v==="string"&&/^[0-9a-f]{64}$/.test(v);
 const codeOK=(v:unknown)=>typeof v==="string"&&/^[0-9A-F]{12}$/.test(v);
 const sessionFields="id,code,table_count,seats_per_table,phase,expires_at";
+const CAT:any={"access":[{"now":[3,3,3]},{"now":[2,1,2]},{"now":[2,4,4],"enable":[1,1,0]}],"connected":[{"now":[1,3,2]},{"now":[4,4,3]},{"now":[3,4,5]}],"distributed":[{"now":[2,1,2]},{"now":[2,4,3],"enable":[1,1,0]},{"now":[2,4,3],"enable":[1,2,0]}],"intelligent":[{"now":[2,1,1]},{"now":[3,4,3]},{"now":[2,4,4],"enable":[1,1,0]}],"operations":[{"now":[1,1,1]},{"now":[2,4,4],"enable":[1,1,0]},{"now":[3,5,4],"enable":[2,1,0]}],"adapt":[{"now":[2,1,1]},{"now":[4,3,3]},{"enable":[4,3,1]}]};const BUDGET=[8,8,7];
+
+const phases=['lobby','select','round1','round2','round3','reveal','closed'];
+const validFutures=(a:any)=>Array.isArray(a)&&a.length===3&&new Set(a).size===3&&a.every((k:any)=>typeof k==='string'&&Object.hasOwn(CAT,k));
+function possible(order:string[],p:any,h:any):boolean{
+ const t=[0,0,0];for(const k of Object.keys(p)){const c=CAT[k]?.[p[k]]?.[h[k]];if(!order.includes(k)||!c)return false;c.forEach((v:number,j:number)=>t[j]+=v);}
+ if(t.some((v,j)=>v>BUDGET[j]))return false;
+ const k=order.find(k=>p[k]===undefined);return !k||CAT[k].some((opt:any,i:number)=>Object.keys(opt).some(m=>possible(order,{...p,[k]:i},{...h,[k]:m})));
+}
+const fields="table_no,futures,picks,horizons,revision";
+
 Deno.serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response(null,{headers:cors});
  if(req.method!=="POST")return reply({error:"POST required"},405);
@@ -48,9 +59,53 @@ Deno.serve(async(req)=>{
  let member=null;
  if(!host){const r=await db("cw4_members","session_id=eq."+s.id+"&token_hash=eq."+h+"&select=id,table_no,seat_no");if(!r.ok||!r.data[0])return reply({error:"Invalid session credential"},403);member=r.data[0];}
  if(b.action==="close"){if(!host)return reply({error:"Facilitator only"},403);const r=await db("cw4_sessions","id=eq."+s.id+"&select="+sessionFields,"PATCH",{phase:"closed"});if(!r.ok)return reply({error:"Unable to close session"},503);return reply({session:r.data[0],role:"host"});}
+ 
+ const all=await db("cw4_members","session_id=eq."+s.id+"&select=table_no,seat_no&order=table_no,seat_no");
+ if(!all.ok)return reply({error:"Roster unavailable"},503);
+ const active=[...new Set(all.data.map((x:any)=>x.table_no))];
+ const teams=await db("cw4_teams","session_id=eq."+s.id+"&select="+fields);
+ if(!teams.ok)return reply({error:"Team state unavailable"},503);
+ const getTeam=(t:number)=>teams.data.find((x:any)=>x.table_no===t);
+ const round=/^round[123]$/.test(s.phase)?Number(s.phase.slice(-1)):0;
+ const owner=(t:number)=>{const seats=all.data.filter((x:any)=>x.table_no===t).map((x:any)=>x.seat_no);return seats.length?seats[Math.max(0,round-1)%seats.length]:null;};
+ const ready=(t:number)=>{const a=getTeam(t);return s.phase==='select'?validFutures(a?.futures):round?!!a&&Object.keys(a.picks).length===round:false;};
+ if(b.action==='advance'){
+  if(!host)return reply({error:"Facilitator only"},403);
+  const idx=phases.indexOf(s.phase);
+  if(idx<0||idx>=5||b.phase!==s.phase)return reply({error:"Phase changed. Refresh."},409);
+  if(!active.length)return reply({error:"At least one participant must join"},409);
+  if(s.phase!=='lobby'&&!active.every(ready))return reply({error:"Wait for all occupied tables to commit"},409);
+  if(s.phase==='lobby'){
+   for(const t of active){if(getTeam(t))continue;const r=await db("cw4_teams","select="+fields,"POST",{session_id:s.id,table_no:t});if(!r.ok&&r.status!==409)return reply({error:"Team initialization failed"},503);}
+  }
+  const r=await db("cw4_sessions","id=eq."+s.id+"&phase=eq."+s.phase+"&select="+sessionFields,"PATCH",{phase:phases[idx+1]});
+  if(!r.ok||!r.data.length)return reply({error:"Phase changed. Refresh."},409);
+  return reply({ok:true});
+ }
+ if(b.action==='commit'){
+  if(host||!member||!['select','round1','round2','round3'].includes(s.phase)||b.phase!==s.phase)return reply({error:"Not an active decision phase"},409);
+  const t=member.table_no,a=getTeam(t);
+  if(member.seat_no!==owner(t))return reply({error:"Only the current decision owner may commit"},403);
+  if(!a||a.revision!==b.revision||ready(t))return reply({error:"Already committed or stale revision"},409);
+  let update:any;
+  if(s.phase==='select'){
+   if(!validFutures(b.futures)||!possible(b.futures,{},{}))return reply({error:"Choose three distinct affordable futures"},400);
+   update={futures:b.futures};
+  }else{
+   const k=a.futures[round-1];
+   if(!validFutures(a.futures)||Object.keys(a.picks).length!==round-1||!Number.isInteger(b.choice)||!CAT[k]?.[b.choice]?.[b.horizon])return reply({error:"Invalid investment"},400);
+   const p={...a.picks,[k]:b.choice},h={...a.horizons,[k]:b.horizon};
+   if(!possible(a.futures,p,h))return reply({error:"Insufficient capacity to complete portfolio"},400);
+   update={picks:p,horizons:h};
+  }
+  const r=await db("cw4_teams","session_id=eq."+s.id+"&table_no=eq."+t+"&revision=eq."+a.revision+"&select="+fields,"PATCH",{...update,revision:a.revision+1});
+  if(!r.ok||!r.data.length)return reply({error:"Decision changed. Refresh."},409);
+  return reply({ok:true});
+ }
  if(b.action!=="status")return reply({error:"Unknown action"},400);
+
  const mr=await db("cw4_members","session_id=eq."+s.id+"&select=table_no,seat_no"+(host?"":"&table_no=eq."+member.table_no)+"&order=table_no,seat_no");
  if(!mr.ok)return reply({error:"Roster unavailable"},503);
- return reply({session:safe,role:host?"host":"participant",member,roster:mr.data});
+ return reply({session:safe,role:host?"host":"participant",member,roster:mr.data,teams:(host?teams.data:teams.data.filter((x:any)=>x.table_no===member.table_no)).map((x:any)=>({...x,owner:owner(x.table_no),ready:ready(x.table_no)})),activeTables:host?active:[member.table_no]});
  }catch{return reply({error:"Session request failed"},500);}
 });
