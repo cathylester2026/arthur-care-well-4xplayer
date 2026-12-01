@@ -702,10 +702,18 @@ function review(){back(1);}
 app.addEventListener('click',e=>{
   const btn=e.target.closest('button[data-action]');if(!btn||btn.disabled)return;
   if(f31?.locked&&['future-toggle','future-confirm','future-invest','future-horizon','future-activate','future-priority','future-next','future-back','future-activation-done','nav-edit'].includes(btn.dataset.action))return;
-  switch(btn.dataset.action){
+  if(xpActive){
+ const a=btn.dataset.action;
+ if(a==='future-confirm'){xpCommit();return;}
+ if(a==='future-invest'){xpCommit(btn.dataset.option);return;}
+ if(a==='future-toggle'){if(!xpTeam()?.ready){futureToggle(btn.dataset.option);xpDraft=[...f31.order];}return;}
+ if(['future-next','future-back','nav-edit','nav-back','future-reset','future-home','future-activation-done'].includes(a))return;
+}
+switch(btn.dataset.action){
 case 'xp-host':xpScreen('host');break;
 case 'xp-join':xpScreen('join');break;
-case 'xp-home':xpStop();storyHome();break;
+case 'xp-home':xpExit();break;
+case 'xp-advance':xpAdvance();break;
 case 'xp-create-live':xpConnect('host');break;
 case 'xp-join-live':xpConnect('join');break;
 case 'xp-resume-live':xpResumeLive();break;
@@ -1135,7 +1143,7 @@ async function xpCall(action,body={}){
 function xpNotice(msg){const e=document.getElementById('xp-status');if(e)e.textContent=msg;}
 function xpScreenLive(mode){
  xpStop();
- app.innerHTML='<div class="shell"><div class="topbar"><div class="brand">Arthur · Care Well 4XPlayer</div></div><section class="panel"><div class="stage">CONNECTED LOBBY · PILOT</div><h2>'+(mode==='host'?'Create your workshop':'Join a design team')+'</h2><p>Use table and seat numbers only. No participant names or clinical data are collected.</p><div class="xp-entry">'+(mode==='host'?'<label>Tables<input id="xp-tables" type="number" min="1" max="20" value="6"></label><label>Seats per table<input id="xp-size" type="number" min="1" max="10" value="5"></label>':'<label>Session code<input id="xp-code" maxlength="12" autocomplete="off" autocapitalize="characters"></label><label>Table number<input id="xp-table" type="number" min="1" max="20" value="1"></label>')+'</div><p id="xp-status" role="status"></p><div class="actions"><button class="primary" data-action="'+(mode==='host'?'xp-create-live':'xp-join-live')+'">'+(mode==='host'?'Create live lobby':'Join live lobby')+'</button>'+(xpLoad()?'<button class="secondary" data-action="xp-resume-live">Resume lobby</button>':'')+'<button class="secondary" data-action="xp-home">Home</button></div><p class="small">Lobby connection only. Shared investment rounds and synchronized reveals are not yet enabled.</p></section></div>';
+ app.innerHTML='<div class="shell"><div class="topbar"><div class="brand">Arthur · Care Well 4XPlayer</div></div><section class="panel"><div class="stage">CONNECTED LOBBY · PILOT</div><h2>'+(mode==='host'?'Create your workshop':'Join a design team')+'</h2><p>Use table and seat numbers only. No participant names or clinical data are collected.</p><div class="xp-entry">'+(mode==='host'?'<label>Tables<input id="xp-tables" type="number" min="1" max="20" value="6"></label><label>Seats per table<input id="xp-size" type="number" min="1" max="10" value="5"></label>':'<label>Session code<input id="xp-code" maxlength="12" autocomplete="off" autocapitalize="characters"></label><label>Table number<input id="xp-table" type="number" min="1" max="20" value="1"></label>')+'</div><p id="xp-status" role="status"></p><div class="actions"><button class="primary" data-action="'+(mode==='host'?'xp-create-live':'xp-join-live')+'">'+(mode==='host'?'Create live lobby':'Join live lobby')+'</button>'+(xpLoad()?'<button class="secondary" data-action="xp-resume-live">Resume lobby</button>':'')+'<button class="secondary" data-action="xp-home">Home</button></div><p class="small">Shared table decisions and facilitator-controlled release of outcomes.</p></section></div>';
 }
 async function xpConnect(mode){
  if(xpBusy)return;xpBusy=true;const gen=xpGeneration;xpNotice('Connecting…');
@@ -1158,5 +1166,71 @@ function xpRenderLobby(d){
 async function xpResumeLive(){xpConnection=xpLoad();if(xpConnection)await xpRefresh(true);}
 async function xpCloseLive(){if(!xpConnection||xpBusy)return;xpBusy=true;try{await xpCall('close',xpConnection);await xpRefresh();}catch(e){xpNotice(e.message)}finally{xpBusy=false;}}
 xpScreen=xpScreenLive;
+
+
+/* 4.1: shared table decisions. Reuse the original rendering and engine. */
+let xpData=null,xpViewKey='',xpDraft=[],xpActive=false,xpPending=false;
+const xpPhaseRound=p=>/^round[123]$/.test(p)?Number(p.slice(-1)):0;
+const xpTeam=()=>xpData?.teams?.find(t=>t.table_no===xpData?.member?.table_no);
+const xpOwner=()=>!!xpTeam()&&xpTeam().owner===xpData.member.seat_no;
+const xpOriginalWrap=fwrap;
+const xpOriginalSave=fsave;
+fsave=function(){if(!xpActive)xpOriginalSave();};
+fwrap=function(html){
+ if(!xpActive)return xpOriginalWrap(html);
+ const t=xpTeam(),phase=xpData.session.phase,ready=t?.ready;
+ const banner='<div class="nav36"><strong>Table '+xpData.member.table_no+' · Seat '+xpData.member.seat_no+'</strong><span>'+ (phase==='reveal'?'Portfolio locked · review only':ready?'Decision committed · wait for facilitator':xpOwner()?'You are the decision owner':'Discuss together · Seat '+t?.owner+' commits')+'</span><button class="secondary" data-action="xp-refresh-live">Refresh</button><button class="secondary" data-action="xp-home">Home</button></div>';
+ app.innerHTML='<div class="shell"><div class="topbar"><div class="brand">Arthur · Care Well 4XPlayer</div></div>'+banner+'<p id="xp-status" role="status"></p>'+html+'</div>';
+ for(const b of app.querySelectorAll('button[data-action]')){
+  const a=b.dataset.action;
+  if(['future-back','nav-back','nav-edit','nav-review','future-reset','future-home'].includes(a)){b.hidden=true;continue;}
+  if(phase==='select'&&a==='future-confirm'){b.disabled=b.disabled||!xpOwner()||ready;b.textContent=ready?'Committed':'Commit team futures';}
+  if(/^round/.test(phase)&&a==='future-invest'){b.disabled=b.disabled||!xpOwner()||ready;if(!xpOwner()&&!ready&&b.textContent!=='Budget limit')b.textContent='Discuss this direction';}
+  if(/^round/.test(phase)&&a==='future-next'){b.disabled=true;b.textContent='Waiting for facilitator';}
+  if(phase==='select'&&a==='future-toggle'&&ready)b.disabled=true;
+ }
+};
+const xpBaseHome=xpHome;
+const xpOldStop=xpStop;
+function xpExit(){xpOldStop();xpActive=false;xpData=null;xpViewKey='';f31=null;storyHome();}
+function xpMakeState(t,stage,index=0){
+ f31={stage,order:[...t.futures],picks:{...t.picks},horizons:{...t.horizons},preview:{},index,moment:0,mode:'xplayer',locked:stage==='result',sessionId:xpData.session.id};
+}
+function xpRenderParticipant(d){
+ const t=xpTeam(),p=d.session.phase,r=xpPhaseRound(p);
+ if(!t)return;
+ if(p==='select'){
+  xpMakeState(t,'select');f31.order=t.ready?[...t.futures]:[...xpDraft];futureSelect();
+ }else if(r){
+  xpMakeState(t,t.ready?'reveal':'invest',r-1);if(t.ready)futureReveal33();else futureRound();
+ }else if(p==='reveal'){
+  xpMakeState(t,'result');futureResult();
+ }
+}
+const xpLobbyOriginal=xpRenderLobby;
+xpRenderLobby=function(d){
+ const previous=xpData;xpData=d;
+ const p=d.session.phase;
+ if(d.role==='participant'&&['select','round1','round2','round3','reveal'].includes(p)){
+  const t=xpTeam();const k=p+':'+t?.revision+':'+t?.owner;
+  if(k===xpViewKey&&xpActive)return;
+  xpViewKey=k;xpActive=true;if(p==='select'&&previous?.session.phase!==p)xpDraft=[];
+  xpRenderParticipant(d);return;
+ }
+ xpActive=false;xpViewKey='';
+ if(d.role!=='host'||p==='closed')return xpLobbyOriginal(d);
+ const t=d.teams||[],active=d.activeTables||[],ready=p==='lobby'?active.length>0:active.length>0&&active.every(n=>t.find(x=>x.table_no===n)?.ready);
+ const phases={lobby:'Start future selection',select:'Open investment 1',round1:'Open investment 2',round2:'Open investment 3',round3:'Release Arthur’s outcomes'};
+ app.innerHTML='<div class="shell"><div class="topbar"><div class="brand">Arthur · Care Well 4XPlayer</div></div><section class="panel"><div class="stage">FACILITATOR · '+fesc(p.toUpperCase())+'</div><h2>Workshop control</h2><p>Session code: <strong>'+fesc(d.session.code)+'</strong> · '+d.roster.length+' joined</p><p id="xp-status" role="status">'+(p==='reveal'?'Teams can now review Arthur’s outcomes.':ready?'Ready to advance.':'Waiting for occupied tables.')+'</p><div class="xp-entry">'+Array.from({length:d.session.table_count},(_,i)=>{const n=i+1,m=t.find(x=>x.table_no===n),seats=d.roster.filter(x=>x.table_no===n);return '<article class="card"><h3>Table '+n+'</h3><p>'+seats.length+'/'+d.session.seats_per_table+' joined</p><p>'+(m?.ready?'Committed':seats.length?(p==='lobby'?'Ready to start':'Decision owner: Seat '+m?.owner):'Empty table')+'</p>'+(m?.futures?.length?'<p>'+m.futures.map(x=>fesc(fget(x).shift)).join(' · ')+'</p>':'')+'</article>';}).join('')+'</div><div class="actions">'+(phases[p]?'<button class="primary" data-action="xp-advance" '+(ready?'':'disabled')+'>'+phases[p]+'</button>':'')+'<button class="secondary" data-action="xp-refresh-live">Refresh</button><button class="secondary" data-action="xp-close-live">Close session</button><button class="secondary" data-action="xp-home">Home</button></div></section></div>';
+};
+async function xpCommit(raw){
+ if(xpPending||!xpActive||!xpOwner()||xpTeam()?.ready)return;
+ const t=xpTeam(),p=xpData.session.phase;
+ let body={phase:p,revision:t.revision};
+ if(p==='select'){if(f31.order.length!==3)return;body.futures=[...f31.order];}
+ else{const [i,h]=String(raw).split(':');body.choice=Number(i);body.horizon=h;const k=t.futures[xpPhaseRound(p)-1];if(!f33Possible(t.futures,{...t.picks,[k]:body.choice},{...t.horizons,[k]:h}))return;}
+ xpPending=true;try{await xpCall('commit',{...xpConnection,...body});await xpRefresh();}catch(e){xpNotice(e.message)}finally{xpPending=false;}
+}
+async function xpAdvance(){if(xpPending||xpData?.role!=='host')return;xpPending=true;try{await xpCall('advance',{...xpConnection,phase:xpData.session.phase});await xpRefresh();}catch(e){xpNotice(e.message)}finally{xpPending=false;}}
 
 render();
