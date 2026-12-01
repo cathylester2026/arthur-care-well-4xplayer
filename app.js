@@ -704,6 +704,7 @@ app.addEventListener('click',e=>{
   if(f31?.locked&&['future-toggle','future-confirm','future-invest','future-horizon','future-activate','future-priority','future-next','future-back','future-activation-done','nav-edit'].includes(btn.dataset.action))return;
   if(xpActive){
  const a=btn.dataset.action;
+ if(XP_STORY.includes(xpData?.session.phase)&&!['xp-home','xp-refresh-live'].includes(a))return;
  if(a==='future-confirm'){xpCommit();return;}
  if(a==='future-invest'){xpCommit(btn.dataset.option);return;}
  if(a==='future-toggle'){if(!xpTeam()?.ready){futureToggle(btn.dataset.option);xpDraft=[...f31.order];}return;}
@@ -1232,5 +1233,85 @@ async function xpCommit(raw){
  xpPending=true;try{await xpCall('commit',{...xpConnection,...body});await xpRefresh();}catch(e){xpNotice(e.message)}finally{xpPending=false;}
 }
 async function xpAdvance(){if(xpPending||xpData?.role!=='host')return;xpPending=true;try{await xpCall('advance',{...xpConnection,phase:xpData.session.phase});await xpRefresh();}catch(e){xpNotice(e.message)}finally{xpPending=false;}}
+
+
+/* 4.2 synchronized story: render the existing solo scenes, but never let local navigation advance the shared story. */
+const XP_STORY=['campus','arthur','baseline0','baseline1','baseline2','baseline3','portfolio','disruption','outcome0','outcome1','outcome2','outcome3','outcome4','outcome5','reflection','legacy','horizons','complete'];
+const XP_CUES={
+ lobby:['Welcome the teams','Ask participants to join their assigned tables.','Introduce the campus'],
+ campus:['One campus. Many services.','Where do people, information and responsibility cross organizational boundaries?','Meet Arthur'],
+ arthur:['Meet Arthur','What would make this visit feel connected to Arthur and his wife?','Arrival'],
+ baseline0:['Arrival','Who owns the front door?','Laboratory'],
+ baseline1:['Laboratory','How does the next service know Arthur is ready?','Imaging'],
+ baseline2:['Imaging','What must travel with Arthur across services?','Pre-check consult'],
+ baseline3:['Pre-check consult','Who is accountable for readiness and the next step?','Choose three futures'],
+ select:['Choose three futures','Agree on a shared vision before committing.','Open investment 1'],
+ round1:['Investment 1','Discuss benefits, obligations and implementation horizons.','Open investment 2'],
+ round2:['Investment 2','Consider the capacity already committed.','Open investment 3'],
+ round3:['Investment 3','What are you protecting for opening day and beyond?','Review portfolios'],
+ portfolio:['Your design portfolio','Distinguish operational readiness from protected future provisions.','Introduce the disruption'],
+ disruption:['Arthur’s plan changes','Pause. Can your chosen connections respond to the unexpected?','Reveal arrival'],
+ outcome0:['Arrival','Which choices helped Arthur find his way?','Reveal diagnostics'],
+ outcome1:['Diagnostics','What connected the diagnostic results to the next service?','Reveal specialist review'],
+ outcome2:['Specialist review','What made expertise available or fragile?','Reveal capacity pressure'],
+ outcome3:['Capacity pressure','What did physical design and operational coordination enable?','Reveal readiness'],
+ outcome4:['Procedure readiness','Who owns the handoff and remaining prerequisites?','Reveal transition home'],
+ outcome5:['Transition home','Does Arthur know what happens next?','Hear from Arthur'],
+ reflection:['Arthur’s reflection','Which connection made the greatest difference?','Explore design legacy'],
+ legacy:['ACHC tomorrow','What provisions should survive design development?','Look 10 and 20 years ahead'],
+ horizons:['The future campus','Agree on one provision, dependency and assumption.','Complete workshop'],
+ complete:['Workshop complete','Capture the team’s learning.','']
+};
+function xpStoryControls(){
+ for(const b of app.querySelectorAll('button[data-action]')){
+  if(!['xp-home','xp-refresh-live'].includes(b.dataset.action))b.hidden=true;
+ }
+}
+const xpWrap41=fwrap;
+fwrap=function(html){
+ if(xpActive&&/^outcome[0-5]$/.test(xpData?.session.phase||'')){
+  const i=Number(xpData.session.phase.slice(-1));
+  // Avoid revealing statuses of later moments, including aggregate values and reserve use.
+  html=html.replace(/<div class="journey-track">[\s\S]*?<\/div>/,'<div class="journey-track">'+F32_MOMENTS.map((m,j)=>'<span class="journey-node '+(i===j?'active':'')+'"><strong>'+fesc(m[0])+'</strong><small>'+(j>i?'Not yet revealed':j===i?'Current moment':'Reviewed')+'</small></span>').join('')+'</div>').replace(/<div class="three-needs">[\s\S]*?<\/div>/,'').replace(/<p class="small"><b>Response reserve:[\s\S]*?<\/p>/,'');
+ }
+ xpWrap41(html);
+ if(xpActive&&XP_STORY.includes(xpData?.session.phase))xpStoryControls();
+};
+function xpStoryParticipant(d){
+ const p=d.session.phase,t=xpTeam(),cue=XP_CUES[p];
+ if(!t)return;
+ if(p==='campus'||p==='arthur'||/^baseline[0-3]$/.test(p)){
+  state=fresh();state.screen=p==='campus'?'campus':p==='arthur'?'arthur':'baseline';state.baselineStep=p.startsWith('baseline')?Number(p.slice(-1)):0;
+  if(p==='campus')campusScreen();else if(p==='arthur')arthurScreen();else baselineScreen();
+  xpStoryControls();
+  const top=app.querySelector('.topbar');if(top)top.innerHTML='<div class="brand">Arthur · Care Well 4XPlayer</div><button class="secondary" data-action="xp-home">Home</button>';
+  const panel=app.querySelector('.story-panel');if(panel)panel.insertAdjacentHTML('beforebegin','<div class="nav36"><strong>Table '+d.member.table_no+' · Seat '+d.member.seat_no+'</strong><span>Facilitator controls the journey</span><button class="secondary" data-action="xp-refresh-live">Refresh</button></div><p id="xp-status" role="status"></p>');
+  return;
+ }
+ xpMakeState(t,'result');f31.locked=true;
+ if(p==='portfolio'){futureActivation();return;}
+ if(p==='disruption'){f31.stage='disruption';futureDisruption();return;}
+ if(/^outcome[0-5]$/.test(p)){f31.moment=Number(p.slice(-1));futureResult();return;}
+ if(p==='reflection'){futureFinale();return;}
+ if(p==='legacy'){futureLegacy();return;}
+ if(p==='horizons'||p==='complete'){f31.stage='legacy';futureHorizonClose();return;}
+}
+const xpRender41=xpRenderLobby;
+xpRenderLobby=function(d){
+ const p=d.session.phase,old=xpData;
+ if(d.role==='participant'&&XP_STORY.includes(p)){
+  xpData=d;const k=p+':'+xpTeam()?.revision;
+  if(xpActive&&xpViewKey===k)return;
+  xpActive=true;xpViewKey=k;xpStoryParticipant(d);return;
+ }
+ if(d.role!=='host'||p==='closed')return xpRender41(d);
+ xpData=d;xpActive=false;xpViewKey='';
+ const active=d.activeTables||[],teams=d.teams||[],decision=['select','round1','round2','round3'].includes(p),ready=active.length>0&&(!decision||active.every(n=>teams.find(t=>t.table_no===n)?.ready)),cue=XP_CUES[p]||['Workshop control','',''];
+ const k=JSON.stringify([p,d.roster,teams]);if(k===xpHostKey)return;xpHostKey=k;
+ app.innerHTML='<div class="shell"><div class="topbar"><div class="brand">Arthur · Care Well 4XPlayer</div></div><section class="panel"><div class="stage">FACILITATOR · '+fesc(p.toUpperCase())+'</div><h2>'+fesc(cue[0])+'</h2><p>Session code: <strong>'+fesc(d.session.code)+'</strong> · '+d.roster.length+' joined</p><div class="reveal-insight"><strong>Discussion prompt</strong><span>'+fesc(cue[1])+'</span></div><p id="xp-status" role="status">'+(decision?teams.filter(t=>t.ready).length+' / '+active.length+' occupied tables committed':p==='complete'?'Workshop complete':ready?'Advance when discussion is complete.':'Waiting for participants.')+'</p><div class="xp-entry">'+Array.from({length:d.session.table_count},(_,i)=>{const n=i+1,t=teams.find(x=>x.table_no===n),count=d.roster.filter(x=>x.table_no===n).length;return '<article class="card"><h3>Table '+n+'</h3><p>'+count+'/'+d.session.seats_per_table+' joined</p><p>'+(decision?(t?.ready?'Committed':count?'Decision owner: Seat '+t?.owner:'Empty table'):count?'In session':'Empty table')+'</p></article>';}).join('')+'</div><div class="actions">'+(cue[2]?'<button class="primary" data-action="xp-advance" '+(ready?'':'disabled')+'>'+fesc(cue[2])+' →</button>':'')+'<button class="secondary" data-action="xp-refresh-live">Refresh</button><button class="secondary" data-action="xp-close-live">Close session</button><button class="secondary" data-action="xp-home">Home</button></div></section></div>';
+};
+let xpHostKey='';
+const xpExit42=xpExit;
+xpExit=function(){xpHostKey='';xpExit42();};
 
 render();
