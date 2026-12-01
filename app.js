@@ -1126,8 +1126,8 @@ function xpHome(){
  app.innerHTML='<div class="shell"><div class="topbar"><div class="brand">Arthur · Care Well 4XPlayer</div></div><section class="hero intro-v9"><div class="eyebrow">Airdrie Covenant Health Centre · Digital visioning</div><h1>One campus. Many perspectives.</h1><p>Design the connections that shape Arthur’s experience and the campus of tomorrow.</p><div class="xp-entry">'+[
  ['practice-start','Learn to play','Try the mechanics without spoilers.'],
  ['future-start','Explore on my own','Build three futures and experience Arthur’s journey.'],
- ['xp-join','Join a design team','Shared workshop session · connection required.'],
- ['xp-host','Facilitate a session','Prepare tables and rehearse workshop setup.']
+ ['xp-join','Join a design team','Join the facilitated workshop with a session code.'],
+ ['xp-host','Facilitate a session','Create a live workshop and guide the story.']
  ].map(([a,t,d])=>'<button class="xp-mode" data-action="'+a+'"><strong>'+t+'</strong><span>'+d+'</span></button>').join('')+'</div><div class="actions">'+(fload()?'<button class="secondary" data-action="future-resume">Resume solo portfolio</button>':'')+'<button class="secondary" data-action="begin">Classic journey</button>'+(saved&&saved.screen!=='intro'?'<button class="secondary" data-action="resume">Resume classic journey</button>':'')+'</div></section></div>';
 }
 function xpScreen(mode){
@@ -1170,7 +1170,7 @@ async function xpRefresh(start=false){
 function xpRenderLobby(d){
  const s=d.session,host=d.role==='host',closed=s.phase==='closed';
  const tables=host?Array.from({length:s.table_count},(_,i)=>i+1):[d.member.table_no];
- app.innerHTML='<div class="shell"><div class="topbar"><div class="brand">Arthur · Care Well 4XPlayer</div></div><section class="panel"><div class="stage">'+(closed?'SESSION CLOSED':'LIVE LOBBY · '+(host?'FACILITATOR':'PARTICIPANT'))+'</div><h2>'+ (host?'Workshop lobby':'Table '+d.member.table_no+' · Seat '+d.member.seat_no)+'</h2><p>Session code: <strong>'+fesc(s.code)+'</strong></p><p id="xp-status" role="status">'+(closed?'The facilitator closed this session.':host?d.roster.length+' / '+s.table_count*s.seats_per_table+' seats joined':'Waiting for facilitator. Shared gameplay is not enabled in this build.')+'</p><div class="xp-entry">'+tables.map(t=>'<article class="card"><h3>Table '+t+'</h3><p>'+d.roster.filter(x=>x.table_no===t).length+' / '+s.seats_per_table+' joined</p><p>'+Array.from({length:s.seats_per_table},(_,i)=>d.roster.some(x=>x.table_no===t&&x.seat_no===i+1)?'● '+(i+1):'○ '+(i+1)).join(' · ')+'</p></article>').join('')+'</div><div class="actions">'+(host&&!closed?'<button class="secondary" data-action="xp-close-live">Close lobby</button>':'')+'<button class="secondary" data-action="xp-refresh-live">Refresh</button><button class="secondary" data-action="xp-home">Home</button></div></section></div>';
+ app.innerHTML='<div class="shell"><div class="topbar"><div class="brand">Arthur · Care Well 4XPlayer</div></div><section class="panel"><div class="stage">'+(closed?'SESSION CLOSED':'LIVE LOBBY · '+(host?'FACILITATOR':'PARTICIPANT'))+'</div><h2>'+ (host?'Workshop lobby':'Table '+d.member.table_no+' · Seat '+d.member.seat_no)+'</h2><p>Session code: <strong>'+fesc(s.code)+'</strong></p><p id="xp-status" role="status">'+(closed?'The facilitator closed this session.':host?d.roster.length+' / '+s.table_count*s.seats_per_table+' seats joined':'Waiting for the facilitator to begin Arthur’s journey.')+'</p><div class="xp-entry">'+tables.map(t=>'<article class="card"><h3>Table '+t+'</h3><p>'+d.roster.filter(x=>x.table_no===t).length+' / '+s.seats_per_table+' joined</p><p>'+Array.from({length:s.seats_per_table},(_,i)=>d.roster.some(x=>x.table_no===t&&x.seat_no===i+1)?'● '+(i+1):'○ '+(i+1)).join(' · ')+'</p></article>').join('')+'</div><div class="actions">'+(host&&!closed?'<button class="secondary" data-action="xp-close-live">Close lobby</button>':'')+'<button class="secondary" data-action="xp-refresh-live">Refresh</button><button class="secondary" data-action="xp-home">Home</button></div></section></div>';
 }
 async function xpResumeLive(){xpConnection=xpLoad();if(xpConnection)await xpRefresh(true);}
 async function xpCloseLive(){if(!xpConnection||xpBusy)return;xpBusy=true;try{await xpCall('close',xpConnection);await xpRefresh();}catch(e){xpNotice(e.message)}finally{xpBusy=false;}}
@@ -1359,7 +1359,7 @@ function xpOpenProjector(){
  xpProjector=window.open('','cw4-presentation','popup,width=1280,height=800');
  if(!xpProjector){xpNotice('Allow pop-ups to open the presentation view.');return;}
  const doc=xpProjector.document;
- doc.open();doc.write('<!doctype html><html><head><meta charset="utf-8"><title>Arthur · Workshop presentation</title><base href="'+fesc(new URL('.',location.href).href)+'"><link rel="stylesheet" href="styles.css?v=4.3.0"></head><body></body></html>');doc.close();xpUpdateProjector(xpData);
+ doc.open();doc.write('<!doctype html><html><head><meta charset="utf-8"><title>Arthur · Workshop presentation</title><base href="'+fesc(new URL('.',location.href).href)+'"><link rel="stylesheet" href="styles.css?v=4.5.0"></head><body></body></html>');doc.close();xpUpdateProjector(xpData);
 }
 async function xpReassign(t){
  const team=xpData?.teams.find(x=>x.table_no===t),el=document.getElementById('xp-owner-'+t);if(!team||!el||xpPending)return;
@@ -1367,7 +1367,7 @@ async function xpReassign(t){
 }
 async function xpAck(){
  const p=xpPhase43();if(!xpActive||!p||xpData?.role!=='participant')return;
- try{await xpCall('ack',{...xpConnection,phase:p});xpAckKey=xpData.session.id+':'+p;xpAckButton();}catch(e){xpNotice(e.message);}
+ try{await xpCall('ack',{...xpConnection,phase:p});if(xpData?.session.phase===p){xpAckKey=xpData.session.id+':'+p;xpAckButton();}}catch(e){xpNotice(e.message);}
 }
 function xpAckButton(){
  const b=document.querySelector('#xp-ack43');if(!b)return;
@@ -1423,7 +1423,7 @@ function xpConnection44(m){if(!m.last_poll_at)return 'Connecting';return Date.no
 function xpRefreshNetwork44(){const el=document.getElementById('xp-network44');if(el)el.textContent=xpNet44;}
 async function xpRefresh44(start=false){
  if(!xpConnection)return;
- if(xpRefresh44Busy){xpRefresh44Queued=true;return;}
+ if(xpRefresh44Busy){xpRefresh44Queued=true;if(start&&!xpTimer)xpTimer=setInterval(()=>xpRefresh44(),3000);return;}
  xpRefresh44Busy=true;const gen=xpGeneration,id=++xpPoll44;
  try{
  const d=await xpCall('status',xpConnection);
@@ -1433,7 +1433,7 @@ async function xpRefresh44(start=false){
  if(start&&!xpTimer)xpTimer=setInterval(()=>xpRefresh44(),3000);
  if(d.session.phase==='closed'){clearInterval(xpTimer);xpTimer=null;}
  }catch(e){if(gen===xpGeneration){xpNet44='Connection interrupted · retrying';xpRefreshNetwork44();xpNotice(e.message);if(start&&!xpTimer)xpTimer=setInterval(()=>xpRefresh44(),3000);}}
- finally{xpRefresh44Busy=false;if(xpRefresh44Queued){xpRefresh44Queued=false;if(gen===xpGeneration)xpRefresh44();}}
+ finally{xpRefresh44Busy=false;if(xpRefresh44Queued){xpRefresh44Queued=false;if(xpConnection)xpRefresh44();}}
 }
 xpRefresh=xpRefresh44;
 const xpCall43=xpCall;
@@ -1467,7 +1467,7 @@ function xpReport44(d){
 }
 function xpDownload44(kind){
  const d=xpData;if(d?.role!=='host'||!['complete','horizons'].includes(d.session.phase))return;
- const data=kind==='json'?JSON.stringify({version:'4.4',session:{code:d.session.code,created_at:d.session.created_at,completed_at:d.session.completed_at,phase:d.session.phase,closeout_note:d.session.closeout_note,table_count:d.session.table_count,seats_per_table:d.session.seats_per_table},participant_count:d.roster.length,teams:d.teams.map(t=>({table:t.table_no,futures:t.futures,picks:t.picks,horizons:t.horizons,commitments:t.commitments,evaluation:Object.keys(t.picks).length===3?f34Evaluate(t.picks,t.horizons):null,legacy:Object.keys(t.picks).length===3?f33Legacy(t.picks,t.horizons):null}))},null,2):xpReport44(d);
+ const data=kind==='json'?JSON.stringify({version:'4.5',session:{code:d.session.code,created_at:d.session.created_at,completed_at:d.session.completed_at,phase:d.session.phase,closeout_note:d.session.closeout_note,table_count:d.session.table_count,seats_per_table:d.session.seats_per_table},participant_count:d.roster.length,teams:d.teams.map(t=>({table:t.table_no,futures:t.futures,picks:t.picks,horizons:t.horizons,commitments:t.commitments,evaluation:Object.keys(t.picks).length===3?f34Evaluate(t.picks,t.horizons):null,legacy:Object.keys(t.picks).length===3?f33Legacy(t.picks,t.horizons):null}))},null,2):xpReport44(d);
  const url=URL.createObjectURL(new Blob([data],{type:kind==='json'?'application/json':'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='ACHC-workshop-'+d.session.code+'.'+(kind==='json'?'json':'txt');a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 const xpScene43=xpSharedScene;
@@ -1508,5 +1508,36 @@ xpRenderLobby=function(d){
 };
 const xpExit44=xpExit;
 xpExit=function(){xpProjectKey44='';xpNet44='Connecting';xpRefresh44Queued=false;xpExit44();};
+
+
+/* 4.5 pilot polish: recover same-browser seats, retain reports after closure, keep refresh controls stable. */
+const xpLoad44=xpLoad;
+xpLoad=function(){try{const saved=xpLoad44();if(saved)return saved;const v=JSON.parse(localStorage.getItem('cw4-last-lobby')||'null');return v&&v.code&&v.token?v:null;}catch{return null;}};
+const xpConnect44=xpConnect;
+xpConnect=async function(mode){await xpConnect44(mode);try{const v=xpLoad44();if(v)localStorage.setItem('cw4-last-lobby',JSON.stringify(v));}catch{}};
+const xpResume44=xpResumeLive;
+xpResumeLive=async function(){xpConnection=xpLoad();if(!xpConnection)return;try{sessionStorage.setItem('cw4-lobby',JSON.stringify(xpConnection));}catch{}await xpRefresh(true);};
+const xpDownload45base=xpDownload44;
+xpDownload44=function(kind){
+ const d=xpData;if(d?.role==='host'&&d.session.phase==='closed'&&d.session.completed_at){
+ const snapshot={...d,session:{...d.session,phase:'complete'}};
+ xpData=snapshot;try{xpDownload45base(kind);}finally{xpData=d;}return;
+ }return xpDownload45base(kind);
+};
+const xpRender44=xpRenderLobby;
+xpRenderLobby=function(d){
+ const prev=xpData,oldRoster=document.getElementById('xp-roster44')?.querySelector('details'),wasOpen=!!oldRoster?.open;
+ const samePhase=prev?.session.id===d.session.id&&prev?.session.phase===d.session.phase;
+ const oldScroll=typeof window.scrollY==='number'?window.scrollY:0;
+ xpRender44(d);
+ if(d.role==='host'&&d.session.phase==='closed'&&d.session.completed_at){
+ const panel=app.querySelector('.panel');if(panel&&!document.getElementById('xp-closed-export45'))panel.insertAdjacentHTML('beforeend','<div id="xp-closed-export45" class="actions"><button class="primary" data-action="xp-report">Download workshop report</button><button class="secondary" data-action="xp-json">Download structured data</button></div>');
+ }
+ if(wasOpen){const details=document.getElementById('xp-roster44')?.querySelector('details');if(details)details.open=true;}
+ if(d.role==='host'&&samePhase&&typeof window.scrollTo==='function')window.scrollTo(0,oldScroll);
+ if(d.role==='participant'&&d.session.phase==='lobby'&&xpLoad()){
+ const panel=app.querySelector('.panel');if(panel&&!document.getElementById('xp-lobby45'))panel.insertAdjacentHTML('beforeend','<p id="xp-lobby45" class="small">Your seat is saved in this browser. Return using Resume lobby if you reload or close this tab.</p>');
+ }
+};
 
 render();
