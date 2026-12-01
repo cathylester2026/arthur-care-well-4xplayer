@@ -137,7 +137,7 @@ Deno.serve(async(req)=>{
  if(b.action!=="status")return reply({error:"Unknown action"},400);
  if(member&&s.phase!=="closed"){const hb=await db("cw4_members","id=eq."+member.id+"&select=id","PATCH",{last_poll_at:new Date().toISOString()});if(!hb.ok)return reply({error:"Connection update failed"},503);}
 
- const mr=await db("cw4_members","session_id=eq."+s.id+"&select=table_no,seat_no,acknowledged_phase,last_seen_at"+(host?"":"&table_no=eq."+member.table_no)+"&order=table_no,seat_no");
+ const mr=await db("cw4_members","session_id=eq."+s.id+"&select=table_no,seat_no,acknowledged_phase,last_seen_at,last_poll_at"+(host?"":"&table_no=eq."+member.table_no)+"&order=table_no,seat_no");
  if(!mr.ok)return reply({error:"Roster unavailable"},503);
  return reply({session:safe,role:host?"host":"participant",member,roster:mr.data,teams:(host?teams.data:teams.data.filter((x:any)=>x.table_no===member.table_no)).map((x:any)=>({...x,owner:owner(x.table_no),ready:ready(x.table_no)})),activeTables:host?active:[member.table_no]});
  }catch{return reply({error:"Session request failed"},500);}
