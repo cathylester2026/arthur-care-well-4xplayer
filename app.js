@@ -964,7 +964,7 @@ futureBack=function(){if(f31?.stage==='activation'){f31.active=[];f31.index=2;de
    model or a limited construction provision. No additional activation round. */
 const F33_ENABLE={access:[null,null,[1,1,0]],connected:[null,null,null],distributed:[null,[1,1,0],[1,2,0]],intelligent:[null,null,[1,1,0]],operations:[null,[1,1,0],[2,1,0]],adapt:[null,null,[4,3,1]]};
 const F33_PROVISIONS={access:[null,null,'Reserve private intake, shared navigation infrastructure and governed provider interfaces.'],connected:[null,null,null],distributed:[null,'Protect acoustic privacy, AV pathways, power and network readiness in suitable consult rooms.','Protect remote coordination workpoints and secure connectivity for future community pathways.'],intelligent:[null,null,'Protect wireless coverage, charging, device storage and distributed workpoints.'],operations:[null,'Reserve coordination workpoints, data interfaces and expandable connectivity.','Protect enterprise integration interfaces, resilient network pathways and expandable coordination workpoints.'],adapt:[null,null,'Protect conversion zones, service access and selected expandable infrastructure.']};
-const F33_KEYS='arthur-care-well-futures-33';
+const F33_KEYS='arthur-care-well-xp-futures-391';
 const f33Modes=(id,i)=>id==='adapt'&&i===2?['enable']:F33_ENABLE[id][i]?['now','enable']:['now'];
 const f33Cost=(id,i,h)=>h==='enable'?F33_ENABLE[id][i]:F31_COSTS[id][i].map((v,j)=>v+F32_ACT[id][i][j]);
 function f33Spend(p,h){const t=[0,0,0];for(const [id,i] of Object.entries(p)){const c=f33Cost(id,i,h[id]);if(!c)return [Infinity,Infinity,Infinity];c.forEach((v,j)=>t[j]+=v);}return t;}
@@ -1153,8 +1153,8 @@ let xpConnection=null,xpTimer=null,xpBusy=false,xpGeneration=0;
 const xpStop=()=>{clearInterval(xpTimer);xpTimer=null;xpGeneration++;};
 function xpLoad(){try{return JSON.parse(sessionStorage.getItem('cw4-lobby')||'null')}catch{return null}}
 async function xpCall(action,body={}){
- const r=await fetch(CFG.lobbyUrl,{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.lobbyPublishableKey},body:JSON.stringify({action,...body})});
- const data=await r.json();if(!r.ok)throw Error(data.error||'Session service unavailable');return data;
+ const r=await fetch(CFG.lobbyUrl,{method:'POST',headers:{'Content-Type':'application/json',apikey:CFG.lobbyPublishableKey},body:JSON.stringify({action,...body,engineVersion:'3.9.1'})});
+ const data=await r.json();if(!r.ok)throw Error(data.error||'Session service unavailable');if(data.session&&data.session.engine_version!=='3.9.1')throw Error('The live lobby is not yet running the 3.9.1 strategic engine. Use solo mode or the matching workshop release.');return data;
 }
 function xpNotice(msg){const e=document.getElementById('xp-status');if(e)e.textContent=msg;}
 function xpScreenLive(mode){
@@ -1586,7 +1586,7 @@ function f38PortfolioHint(){
  return '<div class="reveal-insight f38-envelope"><strong>'+pressure+' · '+flexibility+' choice envelope</strong><span>'+rows.length+' feasible combinations of directions and horizons. '+labels.map((k,j)=>k+' '+Math.min(...rows.map(t=>t[j]))+'–'+Math.max(...rows.map(t=>t[j]))+' / '+F31_BUDGET[j]).join(' · ')+'. Ranges are independent, not a single portfolio. No outcome is predicted.</span></div>';
 }
 function f38Replay(){
- if(f31?.stage!=='horizonClose')return;
+ if(xpActive||f31?.stage!=='horizonClose')return;
  navOrigin=null;
  f391SaveNotes();const previous=f391Record();f391Archive(previous);
  f31={stage:'select',order:[],picks:{},horizons:{},preview:{},index:0,sessionId:newId(),mode:'solo',moment:0,locked:false,previous,replayOf:previous.sessionId};
