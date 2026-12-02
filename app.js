@@ -704,6 +704,7 @@ app.addEventListener('click',e=>{
   if(f31?.locked&&['future-toggle','future-confirm','future-invest','future-horizon','future-activate','future-priority','future-next','future-back','future-activation-done','nav-edit'].includes(btn.dataset.action))return;
   if(xpActive){
  const a=btn.dataset.action;
+ if(a==='future-reserve'&&xpData?.session.phase==='disruption'){xpCommit(btn.dataset.option);return;}
  if(XP_STORY.includes(xpData?.session.phase)&&!['xp-home','xp-refresh-live','xp-ack','xp-save-commitments'].includes(a))return;
  if(a==='future-confirm'){xpCommit();return;}
  if(a==='future-invest'){xpCommit(btn.dataset.option);return;}
@@ -1209,7 +1210,7 @@ const xpBaseHome=xpHome;
 const xpOldStop=xpStop;
 function xpExit(){xpOldStop();xpActive=false;xpData=null;xpViewKey='';f31=null;storyHome();}
 function xpMakeState(t,stage,index=0){
- f31={stage,order:[...t.futures],picks:{...t.picks},horizons:{...t.horizons},preview:{},index,moment:0,mode:'xplayer',locked:stage==='result',sessionId:xpData.session.id,reserveChoice:t.reserve_choice||'hold',reserveLocked:!!t.reserve_choice};
+ f31={stage,order:[...t.futures],picks:{...t.picks},horizons:{...t.horizons},preview:{},index,moment:0,mode:'xplayer',locked:stage==='result',sessionId:xpData.session.id,reserveChoice:t.reserve_choice||null,reserveLocked:!!t.reserve_choice};
 }
 function xpRenderParticipant(d){
  const t=xpTeam(),p=d.session.phase,r=xpPhaseRound(p);
@@ -1243,6 +1244,7 @@ async function xpCommit(raw){
  const t=xpTeam(),p=xpData.session.phase;
  let body={phase:p,revision:t.revision};
  if(p==='select'){if(f31.order.length!==3)return;body.futures=[...f31.order];}
+ else if(p==='disruption'){if(!f39ReserveOptions().includes(raw))return;body.reserveChoice=raw;}
  else{const [i,h]=String(raw).split(':');body.choice=Number(i);body.horizon=h;const k=t.futures[xpPhaseRound(p)-1];if(!f33Possible(t.futures,{...t.picks,[k]:body.choice},{...t.horizons,[k]:h}))return;}
  xpPending=true;try{await xpCall('commit',{...xpConnection,...body});await xpRefresh();}catch(e){xpNotice(e.message)}finally{xpPending=false;}
 }
@@ -1264,7 +1266,7 @@ const XP_CUES={
  round2:['Investment 2','Consider the capacity already committed.','Open investment 3'],
  round3:['Investment 3','What are you protecting for opening day and beyond?','Review portfolios'],
  portfolio:['Your design portfolio','Distinguish operational readiness from protected future provisions.','Introduce the disruption'],
- disruption:['Arthur’s plan changes','Pause. Can your chosen connections respond to the unexpected?','Reveal arrival'],
+ disruption:['Arthur’s plan changes','Discuss one eligible reserve response or retain capacity. The decision owner commits for the table.','Reveal arrival'],
  outcome0:['Arrival','Which choices helped Arthur find his way?','Reveal diagnostics'],
  outcome1:['Diagnostics','What connected the diagnostic results to the next service?','Reveal specialist review'],
  outcome2:['Specialist review','What made expertise available or fragile?','Reveal capacity pressure'],
@@ -1278,6 +1280,7 @@ const XP_CUES={
 };
 function xpStoryControls(){
  for(const b of app.querySelectorAll('button[data-action]')){
+  if(b.dataset.action==='future-reserve'&&xpData?.session.phase==='disruption'){b.hidden=false;b.disabled=!!xpTeam()?.ready||!xpOwner()||xpPending;continue;}
   if(!['xp-home','xp-refresh-live'].includes(b.dataset.action))b.hidden=true;
  }
 }
@@ -1314,7 +1317,7 @@ const xpRender41=xpRenderLobby;
 xpRenderLobby=function(d){
  const p=d.session.phase,old=xpData;
  if(d.role==='participant'&&XP_STORY.includes(p)){
-  xpData=d;const k=p+':'+xpTeam()?.revision;
+  xpData=d;const k=p+':'+xpTeam()?.revision+':'+xpTeam()?.owner;
   if(xpActive&&xpViewKey===k)return;
   xpActive=true;xpViewKey=k;xpStoryParticipant(d);return;
  }
@@ -1332,7 +1335,7 @@ xpExit=function(){xpHostKey='';xpExit42();};
 /* 4.3: facilitation and cross-table comparisons. Existing solo engine remains the source. */
 let xpProjector=null,xpAckKey='',xpCommitDraft={},xpHost43Key='';
 const xpPhase43=()=>xpData?.session.phase;
-const xpDecision43=p=>['select','round1','round2','round3'].includes(p);
+const xpDecision43=p=>['select','round1','round2','round3','disruption'].includes(p);
 const xpStatusLabel=s=>s==='helped'?'Helped':s==='hurt'?'Needs attention':'Fragile';
 function xpComparisons(d){
  const p=d.session.phase,limit=/^outcome[0-5]$/.test(p)?Number(p.slice(-1)):['reflection','legacy','horizons','complete'].includes(p)?5:-1;
@@ -1341,6 +1344,7 @@ function xpComparisons(d){
  const data=teams.map(t=>({t,e:f34Evaluate(t.picks,t.horizons,t.reserve_choice||'hold')}));
  let html='<section class="panel xp-comparison"><div class="stage">COMPARE THE CONNECTIONS · NOT A LEADERBOARD</div><h2>Arthur today · different design choices</h2><div class="xp-table-scroll"><table><thead><tr><th>Journey moment</th>'+teams.map(t=>'<th>Table '+t.table_no+'</th>').join('')+'</tr></thead><tbody>'+F32_MOMENTS.slice(0,limit+1).map((m,i)=>'<tr><th>'+fesc(m[0])+'</th>'+data.map(({e})=>'<td><span class="xp-status '+e.moments[i].status+'">'+fesc(e.moments[i].condition)+'</span></td>').join('')+'</tr>').join('')+'</tbody></table></div>';
  if(/^outcome/.test(p))html+='<div class="xp-entry">'+data.map(({t,e})=>{const m=e.moments[limit];return '<article class="card"><h3>Table '+t.table_no+' · '+fesc(m.condition)+'</h3>'+f37OutcomeArt(limit,m)+'<p>'+fesc(m.detail)+'</p><p><b>Design insight:</b> '+fesc(m.why)+'</p></article>';}).join('')+'</div>';
+ if(limit===5&&['legacy','horizons','complete'].includes(p))html+=xpOpening46(teams);
  if(limit===5&&['reflection','legacy','horizons','complete'].includes(p))html+='<h3>ACHC tomorrow · protected provisions</h3><div class="xp-entry">'+data.map(({t,e})=>'<article class="card"><h3>Table '+t.table_no+'</h3><p>Remaining capacity (capital / change / operations): '+e.remaining.join(' / ')+'</p>'+f33Legacy(t.picks,t.horizons).filter(x=>x.horizon!=='deferred').map(x=>'<p><b>'+fesc(x.title)+' · '+f33Status(x.horizon)+'</b><br>'+fesc(x.detail)+'</p>').join('')+(e.reserve?'<p>Response reserve: '+fesc(e.reserve.label)+'</p>':'')+'</article>').join('')+'</div>';
  return html+'</section>';
 }
@@ -1352,7 +1356,7 @@ function xpSharedScene(d){
  if(scene)html+=f371Art(scene,'xp-projection-img');
  if(p==='arthur')html+='<p>Arthur, 72, needs laboratory work, imaging and a pre-check consultation before his planned outpatient procedure.</p><p><b>Clarity · Continuity · Confidence</b></p>';
  if(/^baseline[0-3]$/.test(p)){const stop=BASELINE_STOPS[Number(p.slice(-1))];html+='<h2>'+fesc(stop.question)+'</h2><blockquote>“'+fesc(stop.feel)+'”</blockquote><p>'+fesc(stop.issue)+'</p>';}
- if(p==='disruption')html+='<p>Arthur’s imaging is delayed. Additional diagnostic review and an independent specialist are needed. Urgent care demand rises at the same time.</p><p>His procedural readiness must be reassessed.</p>';
+ if(p==='disruption')html+='<p>Arthur’s imaging is delayed. Additional diagnostic review and an independent specialist are needed. Urgent care demand rises at the same time.</p><p>Time lost at arrival and intake now matters. His procedural readiness must be reassessed.</p>';
  if(xpDecision43(p))html+='<p>'+d.teams.filter(t=>t.ready).length+' of '+d.activeTables.length+' tables committed.</p>';
  return html+'<div class="reveal-insight"><strong>Discuss together</strong><span>'+fesc(cue[1])+'</span></div></section>'+xpComparisons(d);
 }
@@ -1466,14 +1470,14 @@ function xpReport44(d){
  const teams=(d.teams||[]).filter(t=>t.futures.length===3&&Object.keys(t.picks).length===3);
  const counts={};for(const t of teams)for(const id of t.futures)counts[id]=(counts[id]||0)+1;
  const ordered=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
- const lines=['ACHC DIGITAL VISIONING WORKSHOP','Arthur Care Well · Workshop findings','Session: '+d.session.code,'Created: '+(d.session.created_at||'Not recorded'),'Completed: '+(d.session.completed_at||'Not completed'),'Phase: '+d.session.phase,'Participants joined: '+d.roster.length,'Configured tables: '+d.session.table_count+' · Seats per table: '+d.session.seats_per_table,'Complete portfolios: '+teams.length,'Commitments outstanding: '+(xpMissing44(d).join(', ')||'None'),'Incomplete closeout reason: '+(d.session.closeout_note||'None'),'','WORKSHOP HYPOTHESES — not approved design requirements or clinical predictions.','','COLLECTIVE STRATEGIC PRIORITIES',...ordered.map(([id,n])=>fget(id).shift+' — '+n+' of '+teams.length+' tables'),''];
- for(const t of teams){const e=f34Evaluate(t.picks,t.horizons,t.reserve_choice||'hold');lines.push('TABLE '+t.table_no,'Investments:',...t.futures.map(id=>fget(id).choices[t.picks[id]].title+' — '+f33Status(t.horizons[id])),'Capacity remaining (capital / change / operations): '+e.remaining.join(' / '),'Response reserve: '+(e.reserve?.label||'Not used'),'Patient journey:',...e.moments.map((m,i)=>F32_MOMENTS[i][0]+' — '+fesc(m.condition)+' | '+m.detail+' | Design insight: '+m.why),'Protected provisions and dependencies:',...f33Legacy(t.picks,t.horizons).filter(x=>x.horizon!=='deferred').map(x=>x.title+' — '+f33Status(x.horizon)+' | '+x.detail),'Team commitments:',...['provision','dependency','assumption'].map(k=>k+': '+(t.commitments?.[k]||'Not submitted')),'');}
+ const lines=['ACHC DIGITAL VISIONING WORKSHOP','Arthur Care Well · Workshop findings','Strategic engine: 3.9.1','Session: '+d.session.code,'Created: '+(d.session.created_at||'Not recorded'),'Completed: '+(d.session.completed_at||'Not completed'),'Phase: '+d.session.phase,'Participants joined: '+d.roster.length,'Configured tables: '+d.session.table_count+' · Seats per table: '+d.session.seats_per_table,'Complete portfolios: '+teams.length,'Commitments outstanding: '+(xpMissing44(d).join(', ')||'None'),'Incomplete closeout reason: '+(d.session.closeout_note||'None'),'','WORKSHOP HYPOTHESES — not approved design requirements or clinical predictions.','','COLLECTIVE STRATEGIC PRIORITIES',...ordered.map(([id,n])=>fget(id).shift+' — '+n+' of '+teams.length+' tables'),''];
+ for(const t of teams){const e=f34Evaluate(t.picks,t.horizons,t.reserve_choice||'hold');lines.push('TABLE '+t.table_no,'Investments:',...t.futures.map(id=>fget(id).choices[t.picks[id]].title+' — '+f33Status(t.horizons[id])),'Capacity remaining (capital / change / operations): '+e.remaining.join(' / '),'Response reserve choice: '+(F39_RESERVE[t.reserve_choice]||'Not recorded'),'Response reserve applied: '+(e.reserve?.label||'Not used'),'Patient journey:',...e.moments.map((m,i)=>F32_MOMENTS[i][0]+' — '+m.condition+' | '+m.detail+' | Design insight: '+m.why),'ACHC at opening:',...xpOpeningRows46(t).map(x=>x.title+' | Physical: '+x.physical+' | Operations: '+x.operations+' | Engineering: '+x.engineering+' | Validate: '+x.validate),'Protected provisions and dependencies:',...f33Legacy(t.picks,t.horizons).filter(x=>x.horizon!=='deferred').map(x=>x.title+' — '+f33Status(x.horizon)+' | '+x.detail),'Team commitments:',...['provision','dependency','assumption'].map(k=>k+': '+(t.commitments?.[k]||'Not submitted')),'');}
  lines.push('FOLLOW-UP','Validate these workshop hypotheses against clinical, operational, technical and design requirements before adoption.');
  return lines.join('\n');
 }
 function xpDownload44(kind){
  const d=xpData;if(d?.role!=='host'||!['complete','horizons'].includes(d.session.phase))return;
- const data=kind==='json'?JSON.stringify({version:'4.6',engineVersion:'3.9.1',session:{code:d.session.code,created_at:d.session.created_at,completed_at:d.session.completed_at,phase:d.session.phase,closeout_note:d.session.closeout_note,table_count:d.session.table_count,seats_per_table:d.session.seats_per_table},participant_count:d.roster.length,teams:d.teams.map(t=>({table:t.table_no,futures:t.futures,picks:t.picks,horizons:t.horizons,commitments:t.commitments,evaluation:Object.keys(t.picks).length===3?f34Evaluate(t.picks,t.horizons,t.reserve_choice||'hold'):null,legacy:Object.keys(t.picks).length===3?f33Legacy(t.picks,t.horizons):null}))},null,2):xpReport44(d);
+ const data=kind==='json'?JSON.stringify({version:'4.6',engineVersion:'3.9.1',session:{code:d.session.code,created_at:d.session.created_at,completed_at:d.session.completed_at,phase:d.session.phase,closeout_note:d.session.closeout_note,table_count:d.session.table_count,seats_per_table:d.session.seats_per_table},participant_count:d.roster.length,teams:d.teams.map(t=>({table:t.table_no,futures:t.futures,picks:t.picks,horizons:t.horizons,reserveChoice:t.reserve_choice||null,commitments:t.commitments,opening:Object.keys(t.picks).length===3?xpOpeningRows46(t):null,evaluation:Object.keys(t.picks).length===3?f34Evaluate(t.picks,t.horizons,t.reserve_choice||'hold'):null,legacy:Object.keys(t.picks).length===3?f33Legacy(t.picks,t.horizons):null}))},null,2):xpReport44(d);
  const url=URL.createObjectURL(new Blob([data],{type:kind==='json'?'application/json':'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='ACHC-workshop-'+d.session.code+'.'+(kind==='json'?'json':'txt');a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 const xpScene43=xpSharedScene;
@@ -1606,7 +1610,7 @@ function f39OpeningBrief(){
 }
 
 /* 3.9.1 — local pilot records. No remote collection or change to gameplay. */
-const F391_KEY='arthur-care-well-pilot-391';
+const F391_KEY='arthur-care-well-xp-solo-pilot-391';
 let f391Memory=[];
 function f391Records(){
  try{const v=JSON.parse(localStorage.getItem(F391_KEY)||'[]');return Array.isArray(v)?v:f391Memory;}catch{return f391Memory;}
@@ -1649,6 +1653,14 @@ function f391Export(){
  if(f31?.stage!=='horizonClose')return;f391SaveNotes();
  const blob=new Blob([JSON.stringify({schema:'care-well-pilot-1',records:f391Records()},null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='arthur-care-well-pilot-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+/* 4.6 synchronized strategic parity. */
+function xpOpeningRows46(t){
+ return t.futures.map(id=>{const c=fget(id).choices[t.picks[id]],now=t.horizons[id]==='now';return {title:c.title,horizon:t.horizons[id],physical:now?c.arch:F33_PROVISIONS[id][t.picks[id]],operations:now?c.plan:'Baseline operations; future workflow not activated.',engineering:now?c.eng:'Validate the specific reserved pathways and capacity; do not assume full fit-out.',validate:F34_DEP_NOTES[id]};});
+}
+function xpOpening46(teams){
+ return '<h3>ACHC at opening · design and operating implications</h3><div class="xp-entry">'+teams.map(t=>'<article class="card"><h3>Table '+t.table_no+'</h3>'+xpOpeningRows46(t).map(x=>'<details><summary>'+fesc(x.title)+' · '+fesc(f33Status(x.horizon))+'</summary><p><b>Physical:</b> '+fesc(x.physical)+'</p><p><b>Operations:</b> '+fesc(x.operations)+'</p><p><b>Engineering:</b> '+fesc(x.engineering)+'</p><p><b>Validate:</b> '+fesc(x.validate)+'</p></details>').join('')+'</article>').join('')+'</div>';
 }
 
 render();
