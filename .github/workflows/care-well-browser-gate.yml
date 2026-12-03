@@ -1,0 +1,62 @@
+name: Care Well 4.6 browser gate
+on:
+  push:
+    branches: [4.6-strategic-parity]
+    paths: ['.github/workflows/care-well-browser-gate.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save playwright@1.51.1 && npx playwright install --with-deps chromium
+      - name: Test real browser with staged assets and production API
+        run: |
+          cat > browser-test.cjs <<'JS'
+          const {chromium}=require('playwright');
+          const fs=require('fs'),path=require('path'),assert=require('assert/strict');
+          (async()=>{
+          const browser=await chromium.launch({headless:true});
+          const root=process.cwd(),origin='https://cathylester2026.github.io',url=origin+'/arthur-care-well-4xplayer/';
+          const host=await browser.newContext({viewport:{width:1440,height:900}});
+          const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+          const errors=[];
+          for(const c of [host,mobile]) await c.route(url+'**',async route=>{
+            const rel=new URL(route.request().url()).pathname.slice(new URL(url).pathname.length)||'index.html';
+            const f=path.resolve(root,rel);
+            if(!f.startsWith(root+path.sep)||!fs.existsSync(f))return route.fulfill({status:404,body:'missing'});
+            await route.fulfill({path:f});
+          });
+          const h=await host.newPage(),p=await mobile.newPage();
+          for(const page of [h,p])page.on('pageerror',e=>errors.push(e.message));
+          const click=(page,a)=>page.locator('button[data-action="'+a+'"]:visible').first().click();
+          const check=async(page,label)=>{
+            await page.waitForTimeout(200);
+            const x=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,heading:document.querySelector('h1,h2')?.textContent,missing:[...document.images].filter(i=>i.complete&&!i.naturalWidth).length}));
+            assert(x.heading,label+' missing heading');assert(x.scroll<=x.width+2,label+' horizontal overflow '+JSON.stringify(x));assert(!x.missing,label+' broken images');console.log(label+': '+JSON.stringify(x));
+          };
+          let auth;
+          try{
+          await h.goto(url);await p.goto(url);await check(h,'Desktop home');await check(p,'Mobile home');
+          await click(h,'xp-host');await h.locator('#xp-tables').fill('1');await h.locator('#xp-size').fill('1');await click(h,'xp-create-live');
+          await h.waitForFunction(()=>sessionStorage.getItem('cw4-lobby'));auth=await h.evaluate(()=>JSON.parse(sessionStorage.getItem('cw4-lobby')));
+          await click(p,'xp-join');await p.locator('#xp-code').fill(auth.code);await p.locator('#xp-table').fill('1');await click(p,'xp-join-live');
+          await p.waitForFunction(()=>sessionStorage.getItem('cw4-lobby'));await p.locator('[data-action="xp-refresh-live"]').first().waitFor();await check(p,'Participant lobby');
+          await h.waitForTimeout(3500);
+          const popupPromise=h.waitForEvent('popup');await click(h,'xp-projector');const projector=await popupPromise;await projector.waitForLoadState();await check(projector,'Projector lobby');
+          await click(h,'xp-advance');
+          await p.waitForTimeout(3500);await check(h,'Facilitator campus');await check(p,'Mobile campus');await check(projector,'Projector campus');
+          for(const phase of ['arthur','baseline0','baseline1','baseline2','baseline3','select']){
+            await click(h,'xp-advance');await p.waitForTimeout(3400);await check(p,'Mobile '+phase);await check(projector,'Projector '+phase);
+          }
+          assert.equal(errors.length,0,errors.join('; '));
+          console.log('Browser smoke gate passed: real create, join, facilitator navigation, participant sync, projector, mobile width and image checks');
+          }finally{
+            if(auth)await h.evaluate(async a=>{await fetch(window.ARTHUR_CONFIG.lobbyUrl,{method:'POST',headers:{'Content-Type':'application/json',apikey:window.ARTHUR_CONFIG.lobbyPublishableKey},body:JSON.stringify({action:'close',...a,engineVersion:'3.9.1',confirmAbort:true})})},auth);
+            await browser.close();
+          }
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+          node browser-test.cjs
