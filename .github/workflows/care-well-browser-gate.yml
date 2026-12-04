@@ -8,10 +8,10 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: npm install --no-save playwright@1.51.1 && npx playwright install --with-deps chromium
+      - run: npm install --no-save playwright@1.51.1 jsqr@1.4.0 pngjs@7.0.0 && npx playwright install --with-deps chromium
       - name: Test real browser with staged assets and production API
         run: |
           cat > browser-test.cjs <<'JS'
@@ -30,6 +30,8 @@ jobs:
             await route.fulfill({path:f});
           });
           const h=await host.newPage(),p=await mobile.newPage();
+          const players=[p];
+          const qrDecode=require('jsqr'),{PNG}=require('pngjs');
           for(const page of [h,p])page.on('pageerror',e=>errors.push(e.message));
           const click=(page,a)=>page.locator('button[data-action="'+a+'"]:visible').first().click();
           const check=async(page,label)=>{
@@ -40,17 +42,41 @@ jobs:
           let auth;
           try{
           await h.goto(url);await p.goto(url);await check(h,'Desktop home');await check(p,'Mobile home');
-          await click(h,'xp-host');await h.locator('#xp-tables').fill('1');await h.locator('#xp-size').fill('1');await click(h,'xp-create-live');
+          await click(h,'xp-host');await h.locator('#xp-tables').fill('1');await h.locator('#xp-size').fill('5');await click(h,'xp-create-live');
           await h.waitForFunction(()=>sessionStorage.getItem('cw4-lobby'));auth=await h.evaluate(()=>JSON.parse(sessionStorage.getItem('cw4-lobby')));
-          await click(p,'xp-join');await p.locator('#xp-code').fill(auth.code);await p.locator('#xp-table').fill('1');await click(p,'xp-join-live');
+          const qr=h.locator('.xp-qr46').first();await qr.waitFor();
+          const png=PNG.sync.read(await qr.screenshot({scale:'css'}));const decoded=qrDecode(new Uint8ClampedArray(png.data),png.width,png.height);
+          assert(decoded,'QR could not be decoded');assert.equal(decoded.data,url+'?join='+auth.code);
+          await p.goto(decoded.data);assert.equal(await p.locator('#xp-code').inputValue(),auth.code);await p.locator('#xp-table').fill('1');await click(p,'xp-join-live');
           await p.waitForFunction(()=>sessionStorage.getItem('cw4-lobby'));await p.locator('[data-action="xp-refresh-live"]').first().waitFor();await check(p,'Participant lobby');
+          for(let i=1;i<5;i++){
+            const c=await browser.newContext({viewport:{width:i===1?320:390,height:844},isMobile:true,hasTouch:true});
+            await c.route(url+'**',async route=>{const rel=new URL(route.request().url()).pathname.slice(new URL(url).pathname.length)||'index.html';const f=path.resolve(root,rel);if(!f.startsWith(root+path.sep)||!fs.existsSync(f))return route.fulfill({status:404});await route.fulfill({path:f});});
+            const q=await c.newPage();q.on('pageerror',e=>errors.push(e.message));await q.goto(decoded.data);await click(q,'xp-join-live');await q.waitForFunction(()=>sessionStorage.getItem('cw4-lobby'));players.push(q);
+          }
+          await h.waitForFunction(()=>typeof xpData!=='undefined'&&xpData?.roster?.length===5);
           await h.waitForFunction(()=>!document.querySelector('[data-action="xp-advance"]')?.disabled && !!document.querySelector('[data-action="xp-advance"]'),{},{timeout:20000}).catch(async e=>{console.log('Facilitator diagnostic: '+await h.locator('main').innerText());throw e;});
-          const popupPromise=h.waitForEvent('popup');await click(h,'xp-projector');const projector=await popupPromise;await projector.waitForLoadState();await check(projector,'Projector lobby');
+          const popupPromise=h.waitForEvent('popup');await click(h,'xp-projector');const projector=await popupPromise;await projector.waitForLoadState();await check(projector,'Projector lobby');const pr=PNG.sync.read(await projector.locator('.xp-qr46').screenshot({scale:'css'}));assert.equal(qrDecode(new Uint8ClampedArray(pr.data),pr.width,pr.height)?.data,decoded.data);console.log('Both QR codes decoded and five phones joined');
           await click(h,'xp-advance');
           await h.waitForFunction(()=>document.querySelector('.stage')?.textContent.includes('CAMPUS'));await p.waitForTimeout(3500);await check(h,'Facilitator campus');await check(p,'Mobile campus');await check(projector,'Projector campus');
           for(const phase of ['arthur','baseline0','baseline1','baseline2','baseline3','select']){
             await click(h,'xp-advance');await p.waitForTimeout(3400);await check(p,'Mobile '+phase);await check(projector,'Projector '+phase);
           }
+          const phaseReady=async(phase)=>{await h.waitForFunction(ph=>xpData?.session.phase===ph,phase);await Promise.all(players.map(q=>q.waitForFunction(ph=>xpData?.session.phase===ph,phase)));};
+          const advance=async(next)=>{await click(h,'xp-advance');await phaseReady(next);for(let i=0;i<players.length;i++)await check(players[i],next+' phone '+(i+1));await check(projector,next+' projector');};
+          const owner=async()=>{const seat=await h.evaluate(()=>xpData.teams[0].owner);return players[seat-1]};
+          const committed=async()=>{await h.waitForFunction(()=>xpData?.teams?.[0]?.ready===true);};
+          await phaseReady('select');const chooser=await owner();
+          for(const id of ['access','connected','operations'])await chooser.locator('button[data-action="future-toggle"][data-option="'+id+'"]').click();
+          await click(chooser,'future-confirm');await committed();await advance('round1');
+          for(const [index,next] of [[1,'round2'],[2,'round3'],[3,'portfolio']]){
+            const q=await owner();await q.locator('button[data-action="future-invest"]:enabled:visible').first().click();await committed();await advance(next);
+          }
+          await advance('disruption');const reserve=await owner();await reserve.locator('button[data-action="future-reserve"][data-option="hold"]').click();await committed();await advance('outcome0');
+          for(const next of ['outcome1','outcome2','outcome3','outcome4','outcome5','reflection','legacy','horizons'])await advance(next);
+          const closer=await owner();for(const k of ['provision','dependency','assumption'])await closer.locator('#xp-c-'+k).fill('Synthetic browser test '+k);
+          await click(closer,'xp-save-commitments');await h.waitForFunction(()=>Object.keys(xpData?.teams?.[0]?.commitments||{}).length===3);await advance('complete');
+          const download=h.waitForEvent('download');await click(h,'xp-json');const report=await download;const file=await report.path();const data=JSON.parse(fs.readFileSync(file,'utf8'));assert.equal(data.participant_count,5);assert.equal(data.teams[0].reserveChoice,'hold');assert.equal(Object.keys(data.teams[0].picks).length,3);
           assert.equal(errors.length,0,errors.join('; '));
           console.log('Browser smoke gate passed: real create, join, facilitator navigation, participant sync, projector, mobile width and image checks');
           }finally{
