@@ -1664,4 +1664,51 @@ function xpOpening46(teams){
  return '<h3>ACHC at opening · design and operating implications</h3><div class="xp-entry">'+teams.map(t=>'<article class="card"><h3>Table '+t.table_no+'</h3>'+xpOpeningRows46(t).map(x=>'<details><summary>'+fesc(x.title)+' · '+fesc(f33Status(x.horizon))+'</summary><p><b>Physical:</b> '+fesc(x.physical)+'</p><p><b>Operations:</b> '+fesc(x.operations)+'</p><p><b>Engineering:</b> '+fesc(x.engineering)+'</p><p><b>Validate:</b> '+fesc(x.validate)+'</p></details>').join('')+'</article>').join('')+'</div>';
 }
 
+
+/* 4.6 mobile entry: public session-code link and locally generated QR (version 5-L). */
+function xpJoinURL46(code){
+ const u=new URL('.',location.href);u.searchParams.set('join',code);return u.href;
+}
+function xpQR46(value){
+ const bytes=[...new TextEncoder().encode(value)];if(bytes.length>106)return '';
+ const bits=[],put=(v,n)=>{for(let i=n-1;i>=0;i--)bits.push((v>>>i)&1)};
+ put(4,4);put(bytes.length,8);bytes.forEach(b=>put(b,8));put(0,Math.min(4,864-bits.length));while(bits.length%8)bits.push(0);
+ const data=[];for(let i=0;i<bits.length;i+=8)data.push(bits.slice(i,i+8).reduce((a,b)=>a*2+b,0));for(let i=0;data.length<108;i++)data.push(i%2?17:236);
+ const mul=(a,b)=>{let z=0;while(b){if(b&1)z^=a;b>>=1;a<<=1;if(a&256)a^=285}return z};
+ let g=[1],root=1;for(let i=0;i<26;i++){const h=Array(g.length+1).fill(0);g.forEach((v,j)=>{h[j]^=v;h[j+1]^=mul(v,root)});g=h;root=mul(root,2)}
+ const work=[...data,...Array(26).fill(0)];for(let i=0;i<108;i++){const k=work[i];g.forEach((v,j)=>work[i+j]^=mul(v,k))}
+ const stream=[...data,...work.slice(108)].flatMap(v=>Array.from({length:8},(_,i)=>(v>>(7-i))&1));
+ const n=37,m=Array.from({length:n},()=>Array(n).fill(null)),set=(x,y,v)=>{if(x>=0&&x<n&&y>=0&&y<n)m[y][x]=v};
+ for(const [cx,cy] of [[3,3],[n-4,3],[3,n-4]])for(let y=-4;y<=4;y++)for(let x=-4;x<=4;x++){const d=Math.max(Math.abs(x),Math.abs(y));set(cx+x,cy+y,d!==2&&d!==4?1:0)}
+ for(let i=8;i<n-8;i++){set(i,6,1-i%2);set(6,i,1-i%2)}
+ for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++)set(30+x,30+y,Math.max(Math.abs(x),Math.abs(y))===1?0:1);
+ const fmt=0x77c4,b=i=>(fmt>>i)&1;
+ for(let i=0;i<=5;i++)set(8,i,b(i));set(8,7,b(6));set(8,8,b(7));set(7,8,b(8));for(let i=9;i<15;i++)set(14-i,8,b(i));
+ for(let i=0;i<8;i++)set(n-1-i,8,b(i));for(let i=8;i<15;i++)set(8,n-15+i,b(i));set(8,n-8,1);
+ let k=0;for(let right=n-1;right>=1;right-=2){if(right===6)right=5;for(let i=0;i<n;i++){const y=((right+1)&2)===0?n-1-i:i;for(let j=0;j<2;j++){const x=right-j;if(m[y][x]===null)m[y][x]=(stream[k++]||0)^((x+y)%2===0?1:0)}}}
+ let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(m[y][x])d+='M'+(x+4)+' '+(y+4)+'h1v1h-1z';
+ return '<svg class="xp-qr46" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" role="img" aria-label="Scan to join workshop" shape-rendering="crispEdges"><rect width="45" height="45" fill="white"/><path d="'+d+'" fill="#000"/></svg>';
+}
+function xpJoinPanel46(code){
+ const url=xpJoinURL46(code);
+ return '<section class="xp-join46"><div>'+xpQR46(url)+'</div><div><h3>Scan to join your design team</h3><p>Open your phone camera, scan, then choose your assigned table.</p><p><strong>Session code: '+fesc(code)+'</strong></p><a href="'+fesc(url)+'">Open participant join page</a></div></section>';
+}
+const xpMobileScene46=xpSharedScene;
+xpSharedScene=function(d){const html=xpMobileScene46(d);return d.session.phase==='lobby'?html.replace('</section>',xpJoinPanel46(d.session.code)+'</section>'):html};
+const xpMobileRender46=xpRenderLobby;
+xpRenderLobby=function(d){
+ xpMobileRender46(d);
+ if(d.role==='host'&&d.session.phase==='lobby'&&!app.querySelector('.xp-join46'))app.querySelector('.panel')?.insertAdjacentHTML('beforeend',xpJoinPanel46(d.session.code));
+ document.documentElement.classList.toggle('xp-phone46',d.role==='participant');
+};
+const xpMobileExit46=xpExit;
+xpExit=function(){document.documentElement.classList.remove('xp-phone46');xpMobileExit46();};
+function xpJoinFromURL46(){
+ const u=new URL(location.href),code=(u.searchParams.get('join')||'').toUpperCase();
+ if(!/^[0-9A-F]{12}$/.test(code))return;
+ xpScreen('join');const el=document.getElementById('xp-code');if(el)el.value=code;
+ document.documentElement.classList.add('xp-phone46');
+}
+
 render();
+xpJoinFromURL46();
