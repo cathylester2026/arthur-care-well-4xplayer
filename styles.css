@@ -509,3 +509,30 @@ button:disabled{cursor:not-allowed;opacity:.56;transform:none}
 .f391-pilot{margin:16px 0;padding:16px;display:grid;gap:8px}.f391-pilot label{font-size:.85rem;font-weight:700}.f391-pilot textarea{width:100%;min-height:55px;resize:vertical;font:inherit;color:var(--ink);padding:10px;border:1px solid #a9beb1;border-radius:10px;background:#fff}.f391-pilot textarea:focus-visible{outline:2px solid #2d806c}.f391-pilot .actions{margin-top:4px}.f391-previous{margin:12px 0}@media(max-width:700px){.f391-pilot .actions{display:grid}.f391-pilot button{width:100%;white-space:normal}}
 
 .xp-comparison td{vertical-align:top}.xp-status{white-space:normal}.f39-reserve button:disabled{opacity:.72}.f39-reserve button[aria-pressed=true]{opacity:1}
+
+
+/* 4.6 phone-first workshop entry and participant surfaces */
+.xp-join46{display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr);align-items:center;gap:18px;margin:18px 0;padding:16px;background:#eef5ef;border:1px solid #bcd3c6;border-radius:14px}
+.xp-qr46{display:block;width:100%;height:auto;max-width:300px;background:white}
+.xp-join46 a{overflow-wrap:anywhere;color:#155b46;font-weight:700}
+.xp-projection .xp-join46{grid-template-columns:minmax(160px,300px) minmax(0,1fr)}
+@media(max-width:600px){
+ .xp-join46{grid-template-columns:1fr}.xp-join46 .xp-qr46{max-width:200px;margin:auto}
+ .xp-phone46 .shell{padding:8px 10px 20px;max-width:100%;min-width:0}
+ .xp-phone46 .panel{padding:12px;min-width:0;overflow-wrap:anywhere}
+ .xp-phone46 .panel h2{font-size:clamp(1.35rem,5.5vw,1.8rem);line-height:1.15;margin:6px 0 10px}
+ .xp-phone46 .cards,.xp-phone46 .xp-entry{grid-template-columns:minmax(0,1fr);gap:8px}
+ .xp-phone46 .card{min-width:0;padding:12px}
+ .xp-phone46 button:not([hidden]),.xp-phone46 input,.xp-phone46 select{min-height:44px;max-width:100%;touch-action:manipulation}
+ .xp-phone46 input,.xp-phone46 select,.xp-phone46 textarea{font-size:16px}
+ .xp-phone46 .actions{gap:8px;flex-wrap:wrap}
+ .xp-phone46 .actions button:not([hidden]){flex:1 1 100%;white-space:normal}
+ .xp-phone46 .nav36{gap:6px;padding:8px;line-height:1.25}
+ .xp-phone46 .nav36 strong,.xp-phone46 .nav36 span{flex:1 1 100%}
+ .xp-phone46 .nav36 button:not([hidden]){flex:1}
+ .xp-phone46 .xp-progress44{padding:6px 2px;font-size:.75rem;gap:5px}
+ .xp-phone46 .f33-horizons button{flex:1 1 44%;white-space:normal}
+ .xp-phone46 .f371-scene img,.xp-phone46 .f35-hero{max-height:24vh;object-fit:cover}
+ .xp-phone46 .resource-items{min-width:0}
+ .xp-phone46 .card img{max-width:100%}
+}
