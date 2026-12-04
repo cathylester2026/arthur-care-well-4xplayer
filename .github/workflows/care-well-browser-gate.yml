@@ -2,7 +2,7 @@ name: Care Well 4.6 browser gate
 on:
   push:
     branches: [4.6-strategic-parity]
-    paths: ['.github/workflows/care-well-browser-gate.yml']
+    paths: ['.github/workflows/care-well-browser-gate.yml', 'app.js', 'styles.css', 'index.html', 'config.js']
 permissions:
   contents: read
 jobs:
@@ -44,10 +44,10 @@ jobs:
           await h.waitForFunction(()=>sessionStorage.getItem('cw4-lobby'));auth=await h.evaluate(()=>JSON.parse(sessionStorage.getItem('cw4-lobby')));
           await click(p,'xp-join');await p.locator('#xp-code').fill(auth.code);await p.locator('#xp-table').fill('1');await click(p,'xp-join-live');
           await p.waitForFunction(()=>sessionStorage.getItem('cw4-lobby'));await p.locator('[data-action="xp-refresh-live"]').first().waitFor();await check(p,'Participant lobby');
-          await h.waitForTimeout(3500);
+          await h.waitForFunction(()=>!document.querySelector('[data-action="xp-advance"]')?.disabled && !!document.querySelector('[data-action="xp-advance"]'),{},{timeout:20000}).catch(async e=>{console.log('Facilitator diagnostic: '+await h.locator('main').innerText());throw e;});
           const popupPromise=h.waitForEvent('popup');await click(h,'xp-projector');const projector=await popupPromise;await projector.waitForLoadState();await check(projector,'Projector lobby');
           await click(h,'xp-advance');
-          await p.waitForTimeout(3500);await check(h,'Facilitator campus');await check(p,'Mobile campus');await check(projector,'Projector campus');
+          await h.waitForFunction(()=>document.querySelector('.stage')?.textContent.includes('CAMPUS'));await p.waitForTimeout(3500);await check(h,'Facilitator campus');await check(p,'Mobile campus');await check(projector,'Projector campus');
           for(const phase of ['arthur','baseline0','baseline1','baseline2','baseline3','select']){
             await click(h,'xp-advance');await p.waitForTimeout(3400);await check(p,'Mobile '+phase);await check(projector,'Projector '+phase);
           }
