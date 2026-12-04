@@ -1,0 +1,80 @@
+name: Care Well 4.6 live API gate
+on:
+  push:
+    branches: [4.6-strategic-parity]
+    paths: ['.github/workflows/care-well-live-gate.yml']
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Exercise isolated modern and legacy workshops
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, urllib.error, concurrent.futures
+          url='https://elvehnoadwlswqiflxsu.supabase.co/functions/v1/care-well-lobby'
+          key='sb_publishable_gsFNPJhXPojbZJiVoiJbRw_ib2T0eQb'
+          sessions=[]
+          checks=0
+          def call(action, expected=200, **kwargs):
+              global checks
+              req=urllib.request.Request(url, data=json.dumps(dict(action=action, **kwargs)).encode(), headers={'Content-Type':'application/json','apikey':key,'Origin':'https://cathylester2026.github.io'})
+              try:
+                  with urllib.request.urlopen(req,timeout=15) as res: status=res.status; data=json.load(res)
+              except urllib.error.HTTPError as e: status=e.code; data=json.loads(e.read())
+              assert status==expected, f'{action}: expected {expected}, got {status}; {data.get("error","")}'
+              checks+=1
+              return data
+          def session(modern):
+              v={'engineVersion':'3.9.1'} if modern else {}
+              h=call('create',tables=2,seats=2,**v)
+              base=dict(code=h['session']['code'],**v)
+              host=dict(**base,token=h['token'])
+              sessions.append(host)
+              players={}
+              for t in (1,2):
+                  for i in (1,2):
+                      m=call('join',table=t,**base)
+                      players[t,i]=dict(**base,token=m['token'])
+              call('status',409,code=base['code'],token=h['token'],**({} if modern else {'engineVersion':'3.9.1'}))
+              def stat(a): return call('status',**a)
+              def advance(phase): call('advance',phase=phase,**host)
+              def team(t): return next(x for x in stat(host)['teams'] if x['table_no']==t)
+              for phase in ['lobby','campus','arthur','baseline0','baseline1','baseline2','baseline3']: advance(phase)
+              for phase, payload in [('select',{'futures':['access','connected','operations']}),('round1',{'choice':1,'horizon':'now'}),('round2',{'choice':0,'horizon':'now'}),('round3',{'choice':0,'horizon':'now'})]+([('disruption',{'reserveChoice':'hold'})] if modern else []):
+                  if phase=='disruption': advance('portfolio')
+                  call('advance',409,phase=phase,**host)
+                  entries=[]
+                  for t in (1,2):
+                      a=team(t); owner=a['owner']; rev=a['revision']
+                      call('commit',403,phase=phase,revision=rev,**payload,**players[t,3-owner])
+                      if phase=='disruption': call('commit',400,phase=phase,revision=rev,reserveChoice='invalid',**players[t,owner])
+                      entries.append(dict(phase=phase,revision=rev,**payload,**players[t,owner]))
+                  with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
+                      list(ex.map(lambda x:call('commit',**x),entries))
+                  call('commit',409,**entries[0])
+                  for t in (1,2): assert team(t)['ready']
+                  advance(phase)
+              if not modern: advance('portfolio'); advance('disruption')
+              for phase in ['outcome0','outcome1','outcome2','outcome3','outcome4','outcome5','reflection','legacy']: advance(phase)
+              for t in (1,2):
+                  a=team(t)
+                  call('commitments',phase='horizons',revision=a['revision'],commitments=dict(provision='Synthetic test',dependency='Synthetic test',assumption='Synthetic test'),**players[t,a['owner']])
+              advance('horizons')
+              s=stat(host)
+              assert s['session']['phase']=='complete'
+              assert all(len(a['picks'])==3 for a in s['teams'])
+              if modern: assert all(a['reserve_choice']=='hold' for a in s['teams'])
+              assert len(stat(players[1,1])['teams'])==1
+              print(('Modern' if modern else 'Legacy')+' workshop passed')
+          try:
+              session(True)
+              session(False)
+          finally:
+              for host in sessions:
+                  call('close',confirmAbort=True,**host)
+          print(f'{checks} HTTP assertions passed')
+          PY
