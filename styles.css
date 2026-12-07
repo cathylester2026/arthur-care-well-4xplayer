@@ -536,3 +536,15 @@ button:disabled{cursor:not-allowed;opacity:.56;transform:none}
  .xp-phone46 .resource-items{min-width:0}
  .xp-phone46 .card img{max-width:100%}
 }
+
+/* 4.6 mobile decision gate: allow the entire card stack to grow in normal
+   flow and keep the commit control above card painting at small widths. */
+@media(max-width:600px){
+ .xp-phone46 .f38-select{height:auto;max-height:none;overflow:visible}
+ .xp-phone46 .f38-select > .cards{height:auto;max-height:none;grid-auto-rows:auto;align-items:stretch;overflow:visible}
+ .xp-phone46 .f38-select > .cards > .card{height:auto;min-height:0;max-height:none;flex-shrink:0}
+ .xp-phone46 .f38-select > .cards > .card > *{flex-shrink:0}
+ .xp-phone46 .f38-select > .actions{position:relative;z-index:2;clear:both;margin-top:16px;padding:8px 0;background:#fff;isolation:isolate}
+ .xp-phone46 .f38-select button[data-action="future-confirm"]{position:relative;z-index:1;width:100%;scroll-margin-block:16px}
+ .xp-phone46 button:hover{transform:none}
+}
