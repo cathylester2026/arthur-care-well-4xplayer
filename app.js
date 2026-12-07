@@ -1710,5 +1710,27 @@ function xpJoinFromURL46(){
  document.documentElement.classList.add('xp-phone46');
 }
 
+/* 4.6: place live commitment outside the selection panel and card stack.
+   Run on every render (including local toggles) after existing owner checks. */
+const xpDecisionWrap46=fwrap;
+fwrap=function(html){
+ xpDecisionWrap46(html);
+ if(!xpActive||xpData?.session.phase!=='select')return;
+ const panel=app.querySelector('.f38-select'),button=panel?.querySelector('button[data-action="future-confirm"]');
+ if(!button)return;
+ const old=button.parentElement;
+ const bar=document.createElement('section');
+ bar.className='xp-decision46';
+ bar.setAttribute('aria-label','Team futures commitment');
+ bar.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;margin:8px 0 12px;background:#fff;border:1px solid #bcd3c6;border-radius:12px;position:relative;z-index:20;isolation:isolate;';
+ const count=document.createElement('span');
+ count.textContent=f31.order.length+'/3 futures selected';
+ count.style.cssText='flex:1 1 140px;font-weight:700;';
+ button.style.cssText='flex:1 1 190px;min-height:44px;max-width:100%;white-space:normal;transform:none;';
+ bar.append(count,button);
+ panel.before(bar);
+ if(old&&!old.children.length)old.remove();
+};
+
 render();
 xpJoinFromURL46();
