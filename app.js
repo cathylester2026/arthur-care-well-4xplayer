@@ -1732,5 +1732,48 @@ fwrap=function(html){
  if(old&&!old.children.length)old.remove();
 };
 
+/* A3: same-browser re-entry must recover the existing seat, not allocate another.
+   Match the exact workshop and participant role; never reuse host credentials for a join.
+   Cross-device/private-browser identity is intentionally not inferred. */
+function xpSavedParticipantA3(code){
+ try{
+  const keys=['cw4-lobby','cw4-last-lobby'];
+  for(const k of keys){
+   const store=k==='cw4-lobby'?sessionStorage:localStorage;
+   const a=JSON.parse(store.getItem(k)||'null');
+   if(a?.role==='participant'&&a.code===code&&typeof a.token==='string')return a;
+  }
+ }catch{}
+ return null;
+}
+async function xpRecoverParticipantA3(saved){
+ if(xpBusy)return;
+ xpBusy=true;
+ try{
+  xpConnection=saved;
+  sessionStorage.setItem('cw4-lobby',JSON.stringify(saved));
+  localStorage.setItem('cw4-last-lobby',JSON.stringify(saved));
+  xpNotice('Recovering your existing seat…');
+  await xpRefresh(true);
+ }catch(e){xpNotice('Unable to recover your seat. Retry or ask the facilitator.');}
+ finally{xpBusy=false;}
+}
+const xpConnectA3=xpConnect;
+xpConnect=async function(mode){
+ if(mode==='join'){
+  const code=document.getElementById('xp-code')?.value.trim().toUpperCase();
+  const saved=xpSavedParticipantA3(code);
+  if(saved)return xpRecoverParticipantA3(saved);
+ }
+ return xpConnectA3(mode);
+};
+const xpJoinURLA3=xpJoinFromURL46;
+xpJoinFromURL46=function(){
+ xpJoinURLA3();
+ const code=(new URL(location.href).searchParams.get('join')||'').toUpperCase();
+ const saved=xpSavedParticipantA3(code);
+ if(saved)xpRecoverParticipantA3(saved);
+};
+
 render();
 xpJoinFromURL46();
