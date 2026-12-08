@@ -38,8 +38,8 @@ jobs:
           const click=(page,a)=>page.locator('button[data-action="'+a+'"]:visible').first().click();
           const check=async(page,label)=>{
             await page.waitForTimeout(200);
-            const x=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,heading:document.querySelector('h1,h2')?.textContent,missing:[...document.images].filter(i=>i.complete&&!i.naturalWidth).length}));
-            assert(x.heading,label+' missing heading');assert(x.scroll<=x.width+2,label+' horizontal overflow '+JSON.stringify(x));assert(!x.missing,label+' broken images');console.log(label+': '+JSON.stringify(x));
+            const x=await page.evaluate(()=>({width:innerWidth,visualWidth:visualViewport.width,scale:visualViewport.scale,scroll:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('main *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right>document.documentElement.clientWidth+2&&!e.closest('.xp-table-scroll')}).slice(0,12).map(e=>({tag:e.tagName,cls:String(e.className).slice(0,90),right:Math.round(e.getBoundingClientRect().right)})),heading:document.querySelector('h1,h2')?.textContent,missing:[...document.images].filter(i=>i.complete&&!i.naturalWidth).length}));
+            assert(x.heading,label+' missing heading');const expected=page.viewportSize()?.width;assert(expected&&x.width<=expected+2&&x.visualWidth<=expected+2&&Math.abs(x.scale-1)<0.025,label+' viewport scaling '+JSON.stringify({expected,...x}));assert(x.scroll<=expected+2,label+' horizontal overflow '+JSON.stringify({expected,...x}));assert(!x.missing,label+' broken images');console.log(label+': '+JSON.stringify(x));
           };
           let auth;
           try{
@@ -66,7 +66,7 @@ jobs:
           assert.equal((await probe(reopened,'status')).data.roster.length,1);console.log('A3 PASS: manual same-code re-entry preserves seat');
           p=reopened;players[0]=p;
           for(let i=1;i<5;i++){
-            const c=await browser.newContext({viewport:{width:i===1?320:390,height:844},isMobile:true,hasTouch:true});
+            const c=await browser.newContext({viewport:{width:i===1?320:i===2?430:390,height:844},isMobile:true,hasTouch:true});
             await c.route(url+'**',async route=>{const rel=new URL(route.request().url()).pathname.slice(new URL(url).pathname.length)||'index.html';const f=path.resolve(root,rel);if(!f.startsWith(root+path.sep)||!fs.existsSync(f))return route.fulfill({status:404});await route.fulfill({path:f});});
             const q=await c.newPage();q.on('pageerror',e=>errors.push(e.message));await q.goto(decoded.data);await click(q,'xp-join-live');await q.waitForFunction(()=>sessionStorage.getItem('cw4-lobby'));players.push(q);
           }
