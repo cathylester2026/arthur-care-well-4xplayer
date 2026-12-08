@@ -1775,5 +1775,61 @@ xpJoinFromURL46=function(){
  if(saved)xpRecoverParticipantA3(saved);
 };
 
+/* A3.2 staged: only show host admission controls when the upgraded API advertises support.
+   Private participant credential is handed directly to the late arrival, never projected. */
+let xpLateInviteA32=null;
+function xpLateControlsA32(d){
+ const old=document.getElementById('xp-late-a32');if(old)old.remove();
+ if(d.role!=='host'||!d.lateAdmissionAvailable)return;
+ const panel=app.querySelector('.panel');if(!panel)return;
+ const tables=d.teams.filter(t=>d.roster.filter(m=>m.table_no===t.table_no).length<d.session.seats_per_table);
+ if(!tables.length&&!xpLateInviteA32)return;
+ const box=document.createElement('section');box.id='xp-late-a32';box.className='panel';
+ const heading=document.createElement('h3');heading.textContent='Admit a late participant';box.append(heading);
+ const note=document.createElement('p');note.textContent='Use an available seat on an existing team. Share the private link only with the late participant. Existing decisions and automatic owner rotation are preserved.';box.append(note);
+ if(tables.length){
+  const select=document.createElement('select');select.setAttribute('aria-label','Team for late participant');
+  for(const t of tables){const o=document.createElement('option');o.value=String(t.table_no);o.textContent='Table '+t.table_no;select.append(o);}
+  const button=document.createElement('button');button.className='secondary';button.textContent='Create private seat link';
+  button.addEventListener('click',async()=>{
+   if(xpPending)return;
+   if(!window.confirm('Reserve one seat on Table '+select.value+' for a late participant?'))return;
+   xpPending=true;button.disabled=true;
+   try{
+    const r=await xpCall('admit-late',{...xpConnection,table:Number(select.value),phase:d.session.phase,phaseRevision:d.session.phase_revision});
+    const url=new URL(location.href);url.search='';url.hash=new URLSearchParams({late:r.code,seatToken:r.token}).toString();
+    xpLateInviteA32={session:d.session.id,table:r.member.table_no,seat:r.member.seat_no,url:url.href};
+    await xpRefresh();xpLateControlsA32(xpData);
+   }catch(e){xpNotice(e.message);note.textContent=e.message;}
+   finally{xpPending=false;button.disabled=false;}
+  });box.append(select,button);
+ }
+ if(xpLateInviteA32?.session===d.session.id){
+  const label=document.createElement('p');label.textContent='Private link for Table '+xpLateInviteA32.table+' · Seat '+xpLateInviteA32.seat;box.append(label);
+  const input=document.createElement('input');input.readOnly=true;input.value=xpLateInviteA32.url;input.setAttribute('aria-label','Private participant link');input.addEventListener('focus',()=>input.select());box.append(input);
+  const clear=document.createElement('button');clear.className='secondary';clear.textContent='Hide private link';clear.addEventListener('click',()=>{xpLateInviteA32=null;xpLateControlsA32(d);});box.append(clear);
+ }
+ panel.append(box);
+}
+const xpRenderA32=xpRenderLobby;
+xpRenderLobby=function(d){xpRenderA32(d);if(xpLateInviteA32?.session!==d.session.id)xpLateInviteA32=null;xpLateControlsA32(d);};
+async function xpPrivateAdmissionA32(){
+ const params=new URLSearchParams(location.hash.slice(1)),code=params.get('late'),token=params.get('seatToken');
+ if(!/^[0-9A-F]{12}$/.test(code||'')||!/^[0-9a-f]{64}$/.test(token||''))return;
+ history.replaceState(null,'',location.pathname+location.search);
+ xpScreen('join');document.getElementById('xp-code').value=code;
+ const existing=xpLoad();
+ if(existing?.code===code){
+  if(existing.role==='participant'){await xpRecoverParticipantA3(existing);return;}
+  if(existing.role==='host'){xpNotice('Open this private link on the participant’s own phone, not the facilitator browser.');return;}
+ }
+ try{
+  const a={code,token,role:'participant'},d=await xpCall('status',a);
+  if(d.role!=='participant'||!d.member||d.session.phase==='closed'||d.session.phase==='complete')throw Error('Seat is not available');
+  await xpRecoverParticipantA3(a);
+ }catch(e){xpNotice('Private seat link could not be opened. Ask the facilitator for assistance.');}
+}
+
 render();
 xpJoinFromURL46();
+xpPrivateAdmissionA32();
