@@ -31,6 +31,8 @@ jobs:
           });
           const h=await host.newPage(),p=await mobile.newPage();
           const players=[p];
+          const probe=async(page,action,body={})=>page.evaluate(async({action,body})=>{const a=JSON.parse(sessionStorage.getItem('cw4-lobby'));const r=await fetch(window.ARTHUR_CONFIG.lobbyUrl,{method:'POST',headers:{'Content-Type':'application/json',apikey:window.ARTHUR_CONFIG.lobbyPublishableKey},body:JSON.stringify({action,...a,...body,engineVersion:'3.9.1'})});return {status:r.status,data:await r.json()};},{action,body});
+          const resume=async(page,phase,role,seat)=>{await page.goto(url);await click(page,role==='host'?'xp-host':'xp-join');await click(page,'xp-resume-live');await page.waitForFunction(({phase,role,seat})=>xpData?.session.phase===phase&&xpData?.role===role&&(role==='host'||xpData?.member?.seat_no===seat),{phase,role,seat});};
           const qrDecode=require('jsqr'),{PNG}=require('pngjs');
           for(const page of [h,p])page.on('pageerror',e=>errors.push(e.message));
           const click=(page,a)=>page.locator('button[data-action="'+a+'"]:visible').first().click();
@@ -55,8 +57,9 @@ jobs:
             const q=await c.newPage();q.on('pageerror',e=>errors.push(e.message));await q.goto(decoded.data);await click(q,'xp-join-live');await q.waitForFunction(()=>sessionStorage.getItem('cw4-lobby'));players.push(q);
           }
           await h.waitForFunction(()=>typeof xpData!=='undefined'&&xpData?.roster?.length===5);
+          const full=await probe(p,'join',{table:1});assert.equal(full.status,409);console.log('A2 PASS: full table rejects extra join');
           await h.waitForFunction(()=>!document.querySelector('[data-action="xp-advance"]')?.disabled && !!document.querySelector('[data-action="xp-advance"]'),{},{timeout:20000}).catch(async e=>{console.log('Facilitator diagnostic: '+await h.locator('main').innerText());throw e;});
-          const popupPromise=h.waitForEvent('popup');await click(h,'xp-projector');const projector=await popupPromise;await projector.waitForLoadState();await check(projector,'Projector lobby');const pr=PNG.sync.read(await projector.locator('.xp-qr46').screenshot({scale:'css'}));assert.equal(qrDecode(new Uint8ClampedArray(pr.data),pr.width,pr.height)?.data,decoded.data);console.log('Both QR codes decoded and five phones joined');
+          const popupPromise=h.waitForEvent('popup');await click(h,'xp-projector');let projector=await popupPromise;await projector.waitForLoadState();await check(projector,'Projector lobby');const pr=PNG.sync.read(await projector.locator('.xp-qr46').screenshot({scale:'css'}));assert.equal(qrDecode(new Uint8ClampedArray(pr.data),pr.width,pr.height)?.data,decoded.data);console.log('Both QR codes decoded and five phones joined');
           await click(h,'xp-advance');
           await h.waitForFunction(()=>document.querySelector('.stage')?.textContent.includes('CAMPUS'));await p.waitForTimeout(3500);await check(h,'Facilitator campus');await check(p,'Mobile campus');await check(projector,'Projector campus');
           for(const phase of ['arthur','baseline0','baseline1','baseline2','baseline3','select']){
@@ -66,9 +69,23 @@ jobs:
           const advance=async(next)=>{await click(h,'xp-advance');await phaseReady(next);for(let i=0;i<players.length;i++)await check(players[i],next+' phone '+(i+1));await check(projector,next+' projector');};
           const owner=async()=>{const seat=await h.evaluate(()=>xpData.teams[0].owner);return players[seat-1]};
           const committed=async()=>{await h.waitForFunction(()=>xpData?.teams?.[0]?.ready===true);};
-          await phaseReady('select');const chooser=await owner();
+          await phaseReady('select');
+          const premature=await probe(h,'advance',{phase:'select'});assert.equal(premature.status,409);console.log('A2 PASS: premature facilitator advance blocked');
+          const late=await probe(p,'join',{table:1});assert.equal(late.status,409);console.log('A2 PASS: late new join explicitly rejected by current lobby policy');
+          const original=await owner();const originalSeat=await original.evaluate(()=>xpData.member.seat_no);
+          await original.context().setOffline(true);
+          const newSeat=originalSeat===1?2:1;
+          await h.locator('#xp-owner-1').selectOption(String(newSeat));await h.locator('button[data-action="xp-reassign"][data-table="1"]').click();await h.waitForFunction(seat=>xpData?.teams?.[0]?.owner===seat,newSeat);
+          const chooser=await owner();await chooser.waitForFunction(()=>xpData?.teams?.[0]?.owner===xpData?.member?.seat_no);console.log('A2 PASS: disconnected decision owner reassigned');
+          await original.context().setOffline(false);await original.waitForFunction(seat=>xpData?.teams?.[0]?.owner===seat,newSeat);console.log('A2 PASS: offline player reconnects and receives new owner');
+          const before=await h.evaluate(()=>xpData.teams[0].revision);const wrong=await probe(original,'commit',{phase:'select',revision:before,futures:['access','connected','operations']});assert.equal(wrong.status,403);console.log('A2 PASS: former decision owner cannot commit');
           for(const id of ['access','connected','operations'])await chooser.locator('button[data-action="future-toggle"][data-option="'+id+'"]').click();
-          await click(chooser,'future-confirm');await committed();await advance('round1');
+          await click(chooser,'future-confirm');await committed();
+          const duplicate=await probe(chooser,'commit',{phase:'select',revision:before,futures:['access','connected','operations']});assert.equal(duplicate.status,409);console.log('A2 PASS: duplicate/stale commit rejected');
+          await resume(chooser,'select','participant',newSeat);assert.equal(await chooser.evaluate(()=>xpData.teams[0].ready),true);assert.deepEqual(await chooser.evaluate(()=>xpData.teams[0].futures),['access','connected','operations']);console.log('A2 PASS: participant reload preserves seat and committed choices');
+          await resume(h,'select','host');assert.equal(await h.evaluate(()=>xpData.roster.length),5);assert.equal(await h.evaluate(()=>xpData.teams[0].ready),true);console.log('A2 PASS: facilitator reload preserves session');
+          await projector.close();const recoveryPopup=h.waitForEvent('popup');await click(h,'xp-projector');projector=await recoveryPopup;await projector.waitForLoadState();await check(projector,'Recovered projector select');console.log('A2 PASS: projector reopened at current stage');
+          await advance('round1');
           for(const [index,next] of [[1,'round2'],[2,'round3'],[3,'portfolio']]){
             const q=await owner();await q.locator('button[data-action="future-invest"]:enabled:visible').first().click();await committed();await advance(next);
           }
@@ -77,6 +94,7 @@ jobs:
           const closer=await owner();for(const k of ['provision','dependency','assumption'])await closer.locator('#xp-c-'+k).fill('Synthetic browser test '+k);
           await click(closer,'xp-save-commitments');await h.waitForFunction(()=>Object.keys(xpData?.teams?.[0]?.commitments||{}).length===3);await advance('complete');
           const download=h.waitForEvent('download');await click(h,'xp-json');const report=await download;const file=await report.path();const data=JSON.parse(fs.readFileSync(file,'utf8'));assert.equal(data.participant_count,5);assert.equal(data.teams[0].reserveChoice,'hold');assert.equal(Object.keys(data.teams[0].picks).length,3);
+          const close=await probe(h,'close',{confirmAbort:false});assert.equal(close.status,200);await h.waitForFunction(()=>xpData?.session.phase==='closed');const dl2=h.waitForEvent('download');await click(h,'xp-json');const post=await dl2;const closedReport=JSON.parse(fs.readFileSync(await post.path(),'utf8'));assert.deepEqual(closedReport.teams[0].picks,data.teams[0].picks);assert.equal(closedReport.participant_count,5);console.log('A2 PASS: completed workshop report survives closure');
           assert.equal(errors.length,0,errors.join('; '));
           console.log('Browser smoke gate passed: real create, join, facilitator navigation, participant sync, projector, mobile width and image checks');
           }finally{
