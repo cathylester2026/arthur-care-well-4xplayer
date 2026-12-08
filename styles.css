@@ -499,3 +499,52 @@ button:disabled{cursor:not-allowed;opacity:.56;transform:none}
 .xp-table-scroll{overflow-x:auto}.xp-comparison table{border-collapse:collapse;width:100%}.xp-comparison td,.xp-comparison th{padding:10px;text-align:left;border-bottom:1px solid #cbd8ce}.xp-status{display:inline-block;padding:5px 9px;border-radius:6px;font-weight:600;white-space:nowrap}.xp-status.helped{background:#d9eee1;color:#20563a}.xp-status.fragile{background:#f7e7ba;color:#725315}.xp-status.hurt{background:#f4d8d4;color:#853d35}.xp-projection{margin:12px auto;max-width:1100px}.xp-projection-img{max-height:48vh;width:100%;object-fit:contain}.xp-field{display:block;margin:12px 0}.xp-field textarea{display:block;width:100%;min-height:80px;padding:10px;border:1px solid #a6b8ab;border-radius:8px}.xp-entry select{display:block;max-width:100%;padding:7px;margin:6px 0}
 
 .xp-progress44{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.85rem;padding:8px 12px;color:#244c3c}.xp-progress44 progress{flex:1;min-width:80px;accent-color:#286650}.xp-project-grid44{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.xp-focus44 .f371-scene img{max-height:22vh;object-fit:contain;width:100%}.xp-focus44 .card p{font-size:clamp(.9rem,1.4vw,1.2rem)}.xp-close44{margin-top:16px;border-top:1px solid #cbd8ce;padding-top:12px}
+
+/* 3.8 strategic clarity */
+.f38-clues{background:#eff5f1;border-radius:12px;padding:8px 12px;margin:8px 0 12px;font-size:.85rem;line-height:1.35}.f38-clues p{margin:5px 0}.f38-clues b{color:#245b49}.f38-envelope{margin:12px 0}.f38-limit{color:#754322;line-height:1.4;margin:8px 0}.f38-select .card{min-width:0}.f38-select .card button{white-space:normal}@media(max-width:700px){.f38-clues{padding:6px 9px;font-size:.8rem}.f38-envelope{font-size:.88rem}}
+
+.f39-reserve{margin:16px 0;background:#fff;color:#102820;padding:16px;border-radius:14px}.f39-reserve .actions{margin-top:8px}.f39-reserve button{white-space:normal}.f39-reserve button[aria-pressed="true"]{outline:3px solid #75aa91;outline-offset:2px}@media(max-width:700px){.f39-reserve .actions{display:grid}.f39-reserve button{width:100%}}
+
+/* 3.9.1 pilot record */
+.f391-pilot{margin:16px 0;padding:16px;display:grid;gap:8px}.f391-pilot label{font-size:.85rem;font-weight:700}.f391-pilot textarea{width:100%;min-height:55px;resize:vertical;font:inherit;color:var(--ink);padding:10px;border:1px solid #a9beb1;border-radius:10px;background:#fff}.f391-pilot textarea:focus-visible{outline:2px solid #2d806c}.f391-pilot .actions{margin-top:4px}.f391-previous{margin:12px 0}@media(max-width:700px){.f391-pilot .actions{display:grid}.f391-pilot button{width:100%;white-space:normal}}
+
+.xp-comparison td{vertical-align:top}.xp-status{white-space:normal}.f39-reserve button:disabled{opacity:.72}.f39-reserve button[aria-pressed=true]{opacity:1}
+
+
+/* 4.6 phone-first workshop entry and participant surfaces */
+.xp-join46{display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr);align-items:center;gap:18px;margin:18px 0;padding:16px;background:#eef5ef;border:1px solid #bcd3c6;border-radius:14px}
+.xp-qr46{display:block;width:100%;height:auto;max-width:300px;background:white}
+.xp-join46 a{overflow-wrap:anywhere;color:#155b46;font-weight:700}
+.xp-projection .xp-join46{grid-template-columns:minmax(160px,300px) minmax(0,1fr)}
+@media(max-width:600px){
+ .xp-join46{grid-template-columns:1fr}.xp-join46 .xp-qr46{max-width:200px;margin:auto}
+ .xp-phone46 .shell{padding:8px 10px 20px;max-width:100%;min-width:0}
+ .xp-phone46 .panel{padding:12px;min-width:0;overflow-wrap:anywhere}
+ .xp-phone46 .panel h2{font-size:clamp(1.35rem,5.5vw,1.8rem);line-height:1.15;margin:6px 0 10px}
+ .xp-phone46 .cards,.xp-phone46 .xp-entry{grid-template-columns:minmax(0,1fr);gap:8px}
+ .xp-phone46 .card{min-width:0;padding:12px}
+ .xp-phone46 button:not([hidden]),.xp-phone46 input,.xp-phone46 select{min-height:44px;max-width:100%;touch-action:manipulation}
+ .xp-phone46 input,.xp-phone46 select,.xp-phone46 textarea{font-size:16px}
+ .xp-phone46 .actions{gap:8px;flex-wrap:wrap}
+ .xp-phone46 .actions button:not([hidden]){flex:1 1 100%;white-space:normal}
+ .xp-phone46 .nav36{gap:6px;padding:8px;line-height:1.25}
+ .xp-phone46 .nav36 strong,.xp-phone46 .nav36 span{flex:1 1 100%}
+ .xp-phone46 .nav36 button:not([hidden]){flex:1}
+ .xp-phone46 .xp-progress44{padding:6px 2px;font-size:.75rem;gap:5px}
+ .xp-phone46 .f33-horizons button{flex:1 1 44%;white-space:normal}
+ .xp-phone46 .f371-scene img,.xp-phone46 .f35-hero{max-height:24vh;object-fit:cover}
+ .xp-phone46 .resource-items{min-width:0}
+ .xp-phone46 .card img{max-width:100%}
+}
+
+/* 4.6 mobile decision gate: allow the entire card stack to grow in normal
+   flow and keep the commit control above card painting at small widths. */
+@media(max-width:600px){
+ .xp-phone46 .f38-select{height:auto;max-height:none;overflow:visible}
+ .xp-phone46 .f38-select > .cards{height:auto;max-height:none;grid-auto-rows:auto;align-items:stretch;overflow:visible}
+ .xp-phone46 .f38-select > .cards > .card{height:auto;min-height:0;max-height:none;flex-shrink:0}
+ .xp-phone46 .f38-select > .cards > .card > *{flex-shrink:0}
+ .xp-phone46 .f38-select > .actions{position:relative;z-index:2;clear:both;margin-top:16px;padding:8px 0;background:#fff;isolation:isolate}
+ .xp-phone46 .f38-select button[data-action="future-confirm"]{position:relative;z-index:1;width:100%;scroll-margin-block:16px}
+ .xp-phone46 button:hover{transform:none}
+}

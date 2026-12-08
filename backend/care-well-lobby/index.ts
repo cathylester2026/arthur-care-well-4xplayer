@@ -1,4 +1,5 @@
 
+import { f34Evaluate } from "./engine-391.ts";
 const origin="https://cathylester2026.github.io";
 const cors={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"content-type,apikey","Access-Control-Allow-Methods":"POST,OPTIONS","Cache-Control":"no-store"};
 const reply=(v:unknown,status=200)=>new Response(JSON.stringify(v),{status,headers:{...cors,"Content-Type":"application/json"}});
@@ -12,7 +13,7 @@ async function db(table:string,query:string,method="GET",body?:unknown){
 }
 const valid=(v:unknown)=>typeof v==="string"&&/^[0-9a-f]{64}$/.test(v);
 const codeOK=(v:unknown)=>typeof v==="string"&&/^[0-9A-F]{12}$/.test(v);
-const sessionFields="id,code,table_count,seats_per_table,phase,expires_at,created_at,closeout_note,completed_at,phase_revision";
+const sessionFields="id,code,table_count,seats_per_table,phase,expires_at,created_at,closeout_note,completed_at,phase_revision,engine_version";
 const CAT:any={"access":[{"now":[3,3,3]},{"now":[2,1,2]},{"now":[2,4,4],"enable":[1,1,0]}],"connected":[{"now":[1,3,2]},{"now":[4,4,3]},{"now":[3,4,5]}],"distributed":[{"now":[2,1,2]},{"now":[2,4,3],"enable":[1,1,0]},{"now":[2,4,3],"enable":[1,2,0]}],"intelligent":[{"now":[2,1,1]},{"now":[3,4,3]},{"now":[2,4,4],"enable":[1,1,0]}],"operations":[{"now":[1,1,1]},{"now":[2,4,4],"enable":[1,1,0]},{"now":[3,5,4],"enable":[2,1,0]}],"adapt":[{"now":[2,1,1]},{"now":[4,3,3]},{"enable":[4,3,1]}]};const BUDGET=[8,8,7];
 
 const phases=["lobby","campus","arthur","baseline0","baseline1","baseline2","baseline3","select","round1","round2","round3","portfolio","disruption","outcome0","outcome1","outcome2","outcome3","outcome4","outcome5","reflection","legacy","horizons","complete","closed"];
@@ -22,7 +23,7 @@ function possible(order:string[],p:any,h:any):boolean{
  if(t.some((v,j)=>v>BUDGET[j]))return false;
  const k=order.find(k=>p[k]===undefined);return !k||CAT[k].some((opt:any,i:number)=>Object.keys(opt).some(m=>possible(order,{...p,[k]:i},{...h,[k]:m})));
 }
-const fields="table_no,futures,picks,horizons,revision,owner_overrides,commitments";
+const fields="table_no,futures,picks,horizons,revision,owner_overrides,commitments,reserve_choice";
 
 Deno.serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response(null,{headers:cors});
@@ -34,7 +35,7 @@ Deno.serve(async(req)=>{
  if(b.action==="create"){
  // Creation is a public pilot endpoint; no personal details accepted. Host token is returned only once.
  const t=b.tables,n=b.seats;if(!Number.isInteger(t)||t<1||t>20||!Number.isInteger(n)||n<1||n>10)return reply({error:"Invalid table configuration"},400);
- const secret=token();const r=await db("cw4_sessions","select="+sessionFields,"POST",{table_count:t,seats_per_table:n,host_hash:await hash(secret)});
+ const secret=token();const r=await db("cw4_sessions","select="+sessionFields,"POST",{table_count:t,seats_per_table:n,host_hash:await hash(secret),engine_version:b.engineVersion==="3.9.1"?"3.9.1":"legacy"});
  if(!r.ok)return reply({error:"Session creation failed"},503);
  return reply({session:r.data[0],token:secret,role:"host"});
  }
@@ -43,6 +44,8 @@ Deno.serve(async(req)=>{
  if(!sr.ok)return reply({error:"Session service unavailable"},503);
  const s=sr.data[0];if(!s||Date.parse(s.expires_at)<=Date.now())return reply({error:"Session not found or expired"},404);
  const {host_hash,...safe}=s;
+ const modern=s.engine_version==="3.9.1";
+ if(modern!==(b.engineVersion==="3.9.1"))return reply({error:"Workshop engine version differs. Use the matching game release or start a new session."},409);
  if(b.action==="join"){
  if(s.phase!=="lobby")return reply({error:"Session is closed"},409);
  const t=b.table;if(!Number.isInteger(t)||t<1||t>s.table_count)return reply({error:"Invalid table number"},400);
@@ -67,13 +70,13 @@ Deno.serve(async(req)=>{
  if(!teams.ok)return reply({error:"Team state unavailable"},503);
  const getTeam=(t:number)=>teams.data.find((x:any)=>x.table_no===t);
  const round=/^round[123]$/.test(s.phase)?Number(s.phase.slice(-1)):0;
- const owner=(t:number)=>{const seats=all.data.filter((x:any)=>x.table_no===t).map((x:any)=>x.seat_no);const override=getTeam(t)?.owner_overrides?.[s.phase];return seats.includes(override)?override:seats.length?seats[(["select","horizons"].includes(s.phase)?Math.min(3,seats.length-1):Math.max(0,round-1))%seats.length]:null;};
- const ready=(t:number)=>{const a=getTeam(t);return s.phase==='select'?validFutures(a?.futures):round?!!a&&Object.keys(a.picks).length===round:s.phase==='horizons'?!!a&&['provision','dependency','assumption'].every(k=>typeof a.commitments?.[k]==='string'&&a.commitments[k].trim().length>0):false;};
+ const owner=(t:number)=>{const seats=all.data.filter((x:any)=>x.table_no===t).map((x:any)=>x.seat_no);const override=getTeam(t)?.owner_overrides?.[s.phase];return seats.includes(override)?override:seats.length?seats[(s.phase==="disruption"?Math.min(4,seats.length-1):["select","horizons"].includes(s.phase)?Math.min(3,seats.length-1):Math.max(0,round-1))%seats.length]:null;};
+ const ready=(t:number)=>{const a=getTeam(t);return s.phase==='select'?validFutures(a?.futures):round?!!a&&Object.keys(a.picks).length===round:s.phase==='disruption'&&modern?!!a&&typeof a.reserve_choice==='string':s.phase==='horizons'?!!a&&['provision','dependency','assumption'].every(k=>typeof a.commitments?.[k]==='string'&&a.commitments[k].trim().length>0):false;};
 
  if(b.action==='reassign'){
   if(!host)return reply({error:"Facilitator only"},403);
   const t=b.table,a=getTeam(t);
-  if(!['select','round1','round2','round3','horizons'].includes(s.phase)||b.phase!==s.phase||!a||ready(t)||a.revision!==b.revision||!all.data.some((m:any)=>m.table_no===t&&m.seat_no===b.seat))return reply({error:"Invalid or stale reassignment"},409);
+  if(!['select','round1','round2','round3','horizons',...(modern?['disruption']:[])].includes(s.phase)||b.phase!==s.phase||!a||ready(t)||a.revision!==b.revision||!all.data.some((m:any)=>m.table_no===t&&m.seat_no===b.seat))return reply({error:"Invalid or stale reassignment"},409);
   const r=await db("cw4_teams","session_id=eq."+s.id+"&table_no=eq."+t+"&revision=eq."+a.revision+"&select="+fields,"PATCH",{owner_overrides:{...a.owner_overrides,[s.phase]:b.seat},revision:a.revision+1});
   if(!r.ok||!r.data.length)return reply({error:"Decision changed. Refresh."},409);
   return reply({ok:true});
@@ -106,7 +109,7 @@ Deno.serve(async(req)=>{
   const missing=s.phase==='horizons'?active.filter(t=>!ready(t)):[];
   if(missing.length&&b.allowIncomplete!==true)return reply({error:"Outstanding commitments: tables "+missing.join(", ")+". Save them or explicitly complete without them."},409);
   if(missing.length&&(typeof b.reason!=='string'||!b.reason.trim()||b.reason.length>250))return reply({error:"Provide a short reason for incomplete closeout"},400);
-  if(['select','round1','round2','round3'].includes(s.phase)&&!active.every(ready))return reply({error:"Wait for all occupied tables to commit"},409);
+  if(['select','round1','round2','round3',...(modern?['disruption']:[])].includes(s.phase)&&!active.every(ready))return reply({error:"Wait for all occupied tables to commit"},409);
   if(s.phase==='lobby'){
    for(const t of active){if(getTeam(t))continue;const r=await db("cw4_teams","select="+fields,"POST",{session_id:s.id,table_no:t});if(!r.ok&&r.status!==409)return reply({error:"Team initialization failed"},503);}
   }
@@ -115,7 +118,7 @@ Deno.serve(async(req)=>{
   return reply({ok:true});
  }
  if(b.action==='commit'){
-  if(host||!member||!['select','round1','round2','round3'].includes(s.phase)||b.phase!==s.phase)return reply({error:"Not an active decision phase"},409);
+  if(host||!member||!['select','round1','round2','round3',...(modern?['disruption']:[])].includes(s.phase)||b.phase!==s.phase)return reply({error:"Not an active decision phase"},409);
   const t=member.table_no,a=getTeam(t);
   if(member.seat_no!==owner(t))return reply({error:"Only the current decision owner may commit"},403);
   if(!a||a.revision!==b.revision||ready(t))return reply({error:"Already committed or stale revision"},409);
@@ -123,6 +126,11 @@ Deno.serve(async(req)=>{
   if(s.phase==='select'){
    if(!validFutures(b.futures)||!possible(b.futures,{},{}))return reply({error:"Choose three distinct affordable futures"},400);
    update={futures:b.futures};
+  }else if(s.phase==='disruption'){
+   if(!validFutures(a.futures)||Object.keys(a.picks).length!==3||!possible(a.futures,a.picks,a.horizons))return reply({error:'Invalid completed portfolio'},400);
+   const choice=b.reserveChoice;
+   if(!['hold','navigation','capacity','handoff'].includes(choice)||choice!=='hold'&&!f34Evaluate(a.picks,a.horizons,choice).reserve)return reply({error:'This reserve response is not eligible'},400);
+   update={reserve_choice:choice};
   }else{
    const k=a.futures[round-1];
    if(!validFutures(a.futures)||Object.keys(a.picks).length!==round-1||!Number.isInteger(b.choice)||!CAT[k]?.[b.choice]?.[b.horizon])return reply({error:"Invalid investment"},400);
