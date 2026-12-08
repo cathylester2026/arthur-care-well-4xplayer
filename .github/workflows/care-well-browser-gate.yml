@@ -29,7 +29,7 @@ jobs:
             if(!f.startsWith(root+path.sep)||!fs.existsSync(f))return route.fulfill({status:404,body:'missing'});
             await route.fulfill({path:f});
           });
-          const h=await host.newPage(),p=await mobile.newPage();
+          const h=await host.newPage();let p=await mobile.newPage();
           const players=[p];
           const probe=async(page,action,body={})=>page.evaluate(async({action,body})=>{const a=JSON.parse(sessionStorage.getItem('cw4-lobby'));const r=await fetch(window.ARTHUR_CONFIG.lobbyUrl,{method:'POST',headers:{'Content-Type':'application/json',apikey:window.ARTHUR_CONFIG.lobbyPublishableKey},body:JSON.stringify({action,...a,...body,engineVersion:'3.9.1'})});return {status:r.status,data:await r.json()};},{action,body});
           const resume=async(page,phase,role,seat)=>{await page.goto(url);await click(page,role==='host'?'xp-host':'xp-join');await click(page,'xp-resume-live');await page.waitForFunction(({phase,role,seat})=>xpData?.session.phase===phase&&xpData?.role===role&&(role==='host'||xpData?.member?.seat_no===seat),{phase,role,seat});};
@@ -51,6 +51,20 @@ jobs:
           assert(decoded,'QR could not be decoded');assert.equal(decoded.data,url+'?join='+auth.code);
           await p.goto(decoded.data);assert.equal(await p.locator('#xp-code').inputValue(),auth.code);await p.locator('#xp-table').fill('1');await click(p,'xp-join-live');
           await p.waitForFunction(()=>sessionStorage.getItem('cw4-lobby'));await p.locator('[data-action="xp-refresh-live"]').first().waitFor();await check(p,'Participant lobby');
+          // A3: re-scan while four seats are vacant, then reopen in a fresh tab.
+          const seat1=await p.evaluate(()=>xpData.member.seat_no);
+          await p.goto(decoded.data);
+          await p.waitForFunction(seat=>xpData?.role==='participant'&&xpData?.member?.seat_no===seat,seat1);
+          const same=await probe(p,'status');assert.equal(same.data.roster.length,1);console.log('A3 PASS: repeat QR preserves seat with vacant seats');
+          await p.evaluate(()=>sessionStorage.removeItem('cw4-lobby'));
+          const reopened=await mobile.newPage();reopened.on('pageerror',e=>errors.push(e.message));
+          await p.close();await reopened.goto(decoded.data);
+          await reopened.waitForFunction(seat=>xpData?.role==='participant'&&xpData?.member?.seat_no===seat,seat1);
+          assert.equal((await probe(reopened,'status')).data.roster.length,1);console.log('A3 PASS: browser tab closure and reopening restores original seat');
+          await reopened.goto(url);await click(reopened,'xp-join');await reopened.locator('#xp-code').fill(auth.code);await reopened.locator('#xp-table').fill('1');await click(reopened,'xp-join-live');
+          await reopened.waitForFunction(seat=>xpData?.role==='participant'&&xpData?.member?.seat_no===seat,seat1);
+          assert.equal((await probe(reopened,'status')).data.roster.length,1);console.log('A3 PASS: manual same-code re-entry preserves seat');
+          p=reopened;players[0]=p;
           for(let i=1;i<5;i++){
             const c=await browser.newContext({viewport:{width:i===1?320:390,height:844},isMobile:true,hasTouch:true});
             await c.route(url+'**',async route=>{const rel=new URL(route.request().url()).pathname.slice(new URL(url).pathname.length)||'index.html';const f=path.resolve(root,rel);if(!f.startsWith(root+path.sep)||!fs.existsSync(f))return route.fulfill({status:404});await route.fulfill({path:f});});
