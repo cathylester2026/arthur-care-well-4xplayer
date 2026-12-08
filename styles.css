@@ -548,3 +548,26 @@ button:disabled{cursor:not-allowed;opacity:.56;transform:none}
  .xp-phone46 .f38-select button[data-action="future-confirm"]{position:relative;z-index:1;width:100%;scroll-margin-block:16px}
  .xp-phone46 button:hover{transform:none}
 }
+
+
+/* B1: responsive containment, not viewport clipping. Keep zoom accessible. */
+@media(max-width:600px){
+ #app,.shell,.shell>*,.panel,.panel>*,.card,.card>*{min-width:0;max-width:100%}
+ .shell{width:100%;padding-inline:10px;overflow-wrap:anywhere}
+ .shell :is(img,video,canvas,svg,input,select,textarea,progress){max-width:100%}
+ .shell :is(.cards,.choice-summary,.scoregrid,.f35-horizon-grid,.xp-project-grid44){grid-template-columns:minmax(0,1fr)}
+ .shell :is(.nav36,.topbar,.resourcebar,.resource-ribbon,.resource-items,.actions,.costs,.f33-horizons){min-width:0;flex-wrap:wrap}
+ .shell :is(.nav36,.topbar,.resourcebar,.resource-ribbon,.resource-items,.actions,.costs,.f33-horizons)>*{min-width:0;max-width:100%}
+ .shell button{white-space:normal;max-width:100%;overflow-wrap:anywhere;min-height:44px;touch-action:manipulation}
+ .shell button:hover{transform:none}
+ .shell :is(input,select,textarea){font-size:16px;min-width:0}
+ .shell .resource-items{flex:1 1 100%;gap:6px}
+ .shell .resource-item{min-width:0;flex:1 1 72px}
+ .shell .resource-item>span{flex-wrap:wrap}
+ .shell .reveal-insight :is(.moment-link,button.moment-link){min-width:0}
+ .shell .xp-table-scroll{max-width:100%;overflow-x:auto}
+ .shell .xp-decision46>span,.shell .xp-decision46>button{min-width:0;flex-basis:100%!important}
+ .shell .nav36-actions{flex-wrap:wrap;max-width:100%}
+ .shell .f38-select>.cards{height:auto;max-height:none;grid-auto-rows:auto}
+ .shell .f38-select>.cards>.card{height:auto;max-height:none;min-height:0}
+}
