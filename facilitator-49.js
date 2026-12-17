@@ -1,16 +1,16 @@
 /* 4.9: local facilitator run-of-show and kickoff brief.
    Advisory clock only: never sends a mutation to the workshop API or advances a phase. */
 const F49_BLOCKS=[
- {id:'context',label:'Frame the campus',minutes:4,phases:['campus','arthur','baseline0','baseline1','baseline2','baseline3'],cue:'Establish Arthur’s baseline. Ask where responsibility changes hands.'},
+ {id:'context',label:'Frame the campus',minutes:6,phases:['campus','arthur','baseline0','baseline1','baseline2','baseline3'],cue:'Establish Arthur’s baseline. Ask where responsibility changes hands.'},
  {id:'select',label:'Choose futures',minutes:3,phases:['select'],cue:'Agree on three futures. Ask what the team is protecting, not which technology looks best.'},
- {id:'invest',label:'Design trade-offs',minutes:9,phases:['round1','round2','round3','portfolio'],cue:'Rotate the decision owner. Discuss why each opening-day or future commitment is worth the resource cost.'},
+ {id:'invest',label:'Design trade-offs',minutes:12,phases:['round1','round2','round3','portfolio'],cue:'Rotate the decision owner. Discuss why each opening-day or future commitment is worth the resource cost.'},
  {id:'disruption',label:'Respond to disruption',minutes:2,phases:['disruption'],cue:'Ask what staff can actually resolve with available capacity. A manual response cannot create clinical capacity.'},
- {id:'reveal',label:'Translate the journey',minutes:7,phases:['outcome0','outcome1','outcome2','outcome3','outcome4','outcome5'],cue:'Compare one contrast across tables per reveal. Open design questions only when useful.'},
- {id:'closeout',label:'Capture commitments',minutes:5,phases:['reflection','legacy','horizons'],cue:'Each table records one design provision, operating dependency and assumption. Agree what needs validation.'}
+ {id:'reveal',label:'Translate the journey',minutes:6,phases:['outcome0','outcome1','outcome2','outcome3','outcome4','outcome5'],cue:'Compare one contrast across tables per reveal. Open design questions only when useful.'},
+ {id:'closeout',label:'Capture commitments',minutes:6,phases:['reflection','legacy','horizons'],cue:'Each table records one design provision, operating dependency and assumption. Agree what needs validation.'}
 ];
-const F49_PRESETS=[20,30,45],F49_CLOCK_KEY='achc-xplayer-49-clock:';
+const F49_PRESETS=[20,30,35,45],F49_CLOCK_KEY='achc-xplayer-49-clock:';
 const f49Block=phase=>F49_BLOCKS.find(b=>b.phases.includes(phase))||null;
-const f49Fresh=(session,minutes=30)=>({session,minutes:F49_PRESETS.includes(minutes)?minutes:30,block:null,spent:Object.fromEntries(F49_BLOCKS.map(b=>[b.id,0])),running:false,anchor:null,started:false,finished:false});
+const f49Fresh=(session,minutes=35)=>({session,minutes:F49_PRESETS.includes(minutes)?minutes:35,block:null,spent:Object.fromEntries(F49_BLOCKS.map(b=>[b.id,0])),running:false,anchor:null,started:false,finished:false});
 function f49Accrue(s,now){const n={...s,spent:{...s.spent}};if(n.running&&n.block&&Number.isFinite(n.anchor)){n.spent[n.block]+=Math.max(0,now-n.anchor);n.anchor=now;}return n;}
 function f49Reduce(s,{type,phase,minutes},now){
  let n=f49Accrue(s,now);
@@ -28,7 +28,7 @@ function f49Reduce(s,{type,phase,minutes},now){
  return n;
 }
 function f49ClockView(s,now){
- const n=f49Accrue(s,now),b=F49_BLOCKS.find(b=>b.id===n.block),total=Object.values(n.spent).reduce((a,v)=>a+v,0),budget=b?b.minutes*n.minutes/30*60000:0;
+ const n=f49Accrue(s,now),b=F49_BLOCKS.find(b=>b.id===n.block),total=Object.values(n.spent).reduce((a,v)=>a+v,0),budget=b?b.minutes*n.minutes/35*60000:0;
  return {total,remaining:n.minutes*60000-total,blockElapsed:b?n.spent[b.id]:0,blockRemaining:b?budget-n.spent[b.id]:0,blockBudget:budget,block:b,finished:n.finished,running:n.running,started:n.started};
 }
 const f49Time=ms=>{const sec=Math.floor(Math.abs(ms)/1000);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');};
@@ -66,7 +66,7 @@ function f49MountPacing(d){if(!f49EligibleHost(d)){if(f49Clock?.session===d?.ses
  const host=app.querySelector('.panel');if(!host)return;
  let panel=document.getElementById('xp-pacing49');if(!panel){
   panel=document.createElement('section');panel.id='xp-pacing49';panel.className='f49-pacing';
-  panel.innerHTML='<details open><summary>Facilitator run-of-show</summary><div class="f49-clock"><label>Workshop length <select data-f49="preset"><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label><strong data-f49="elapsed"></strong><progress aria-label="Workshop time elapsed" max="1800" value="0"></progress><p data-f49="block"></p><p data-f49="cue"></p><div class="actions"><button type="button" class="secondary" data-f49="start">Start clock</button><button type="button" class="secondary" data-f49="pause">Pause</button><button type="button" class="secondary" data-f49="reset">Reset clock</button></div><p class="small">Advisory timing only. Facilitator retains control of every transition.</p></div></details>';
+  panel.innerHTML='<details open><summary>Facilitator run-of-show</summary><div class="f49-clock"><label>Workshop length <select data-f49="preset"><option value="20">20 min</option><option value="30">30 min</option><option value="35">35 min</option><option value="45">45 min</option></select></label><strong data-f49="elapsed"></strong><progress aria-label="Workshop time elapsed" max="1800" value="0"></progress><p data-f49="block"></p><p data-f49="cue"></p><div class="actions"><button type="button" class="secondary" data-f49="start">Start clock</button><button type="button" class="secondary" data-f49="pause">Pause</button><button type="button" class="secondary" data-f49="reset">Reset clock</button></div><p class="small">Advisory timing only. Facilitator retains control of every transition.</p></div></details>';
   panel.querySelector('[data-f49="preset"]').addEventListener('change',e=>{f49Clock=f49Reduce(f49Clock,{type:'preset',minutes:Number(e.target.value)},Date.now());f49Save();f49Tick();});
   for(const type of ['start','pause','reset'])panel.querySelector('[data-f49="'+type+'"]').addEventListener('click',()=>{f49Clock=f49Reduce(f49Clock,{type},Date.now());f49Save();f49Tick();});
   host.prepend(panel);

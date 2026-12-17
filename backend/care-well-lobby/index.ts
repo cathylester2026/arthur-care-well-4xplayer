@@ -13,7 +13,7 @@ async function db(table:string,query:string,method="GET",body?:unknown){
 }
 const valid=(v:unknown)=>typeof v==="string"&&/^[0-9a-f]{64}$/.test(v);
 const codeOK=(v:unknown)=>typeof v==="string"&&/^[0-9A-F]{12}$/.test(v);
-const sessionFields="id,code,table_count,seats_per_table,phase,expires_at,created_at,closeout_note,completed_at,phase_revision,engine_version";
+const sessionFields="id,code,table_count,seats_per_table,phase,expires_at,created_at,closeout_note,completed_at,phase_revision,engine_version,capture_version,discussion_released";
 const CAT:any={"access":[{"now":[3,3,3]},{"now":[2,1,2]},{"now":[2,4,4],"enable":[1,1,0]}],"connected":[{"now":[1,3,2]},{"now":[4,4,3]},{"now":[3,4,5]}],"distributed":[{"now":[2,1,2]},{"now":[2,4,3],"enable":[1,1,0]},{"now":[2,4,3],"enable":[1,2,0]}],"intelligent":[{"now":[2,1,1]},{"now":[3,4,3]},{"now":[2,4,4],"enable":[1,1,0]}],"operations":[{"now":[1,1,1]},{"now":[2,4,4],"enable":[1,1,0]},{"now":[3,5,4],"enable":[2,1,0]}],"adapt":[{"now":[2,1,1]},{"now":[4,3,3]},{"enable":[4,3,1]}]};const BUDGET=[8,8,7];
 
 const phases=["lobby","campus","arthur","baseline0","baseline1","baseline2","baseline3","select","round1","round2","round3","portfolio","disruption","outcome0","outcome1","outcome2","outcome3","outcome4","outcome5","reflection","legacy","horizons","complete","closed"];
@@ -23,7 +23,7 @@ function possible(order:string[],p:any,h:any):boolean{
  if(t.some((v,j)=>v>BUDGET[j]))return false;
  const k=order.find(k=>p[k]===undefined);return !k||CAT[k].some((opt:any,i:number)=>Object.keys(opt).some(m=>possible(order,{...p,[k]:i},{...h,[k]:m})));
 }
-const fields="table_no,futures,picks,horizons,revision,owner_overrides,commitments,reserve_choice";
+const fields="table_no,futures,picks,horizons,revision,owner_overrides,commitments,reserve_choice,discussion_notes";
 
 Deno.serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response(null,{headers:cors});
@@ -36,7 +36,7 @@ Deno.serve(async(req)=>{
  // Creation is a public pilot endpoint; no personal details accepted. Host token is returned only once.
  if(b.engineVersion!=="3.9.2-balance")return reply({error:"Isolated balance candidate only"},409);
  const t=b.tables,n=b.seats;if(!Number.isInteger(t)||t<1||t>20||!Number.isInteger(n)||n<1||n>10)return reply({error:"Invalid table configuration"},400);
- const secret=token();const r=await db("cw4_sessions","select="+sessionFields,"POST",{table_count:t,seats_per_table:n,host_hash:await hash(secret),engine_version:"3.9.2-balance"});
+ const secret=token();const r=await db("cw4_sessions","select="+sessionFields,"POST",{table_count:t,seats_per_table:n,host_hash:await hash(secret),engine_version:"3.9.2-balance",...(b.captureVersion==="4.9.3"?{capture_version:"4.9.3"}:{})});
  if(!r.ok)return reply({error:"Session creation failed"},503);
  return reply({session:r.data[0],token:secret,role:"host"});
  }
@@ -64,12 +64,19 @@ Deno.serve(async(req)=>{
  if(!host){const r=await db("cw4_members","session_id=eq."+s.id+"&token_hash=eq."+h+"&select=id,table_no,seat_no");if(!r.ok||!r.data[0])return reply({error:"Invalid session credential"},403);member=r.data[0];}
  if(b.action==="close"){if(!host)return reply({error:"Facilitator only"},403);if(s.phase!=="lobby"&&s.phase!=="complete"&&s.phase!=="closed"&&b.confirmAbort!==true)return reply({error:"Confirm aborting an unfinished workshop"},409);const r=await db("cw4_sessions","id=eq."+s.id+"&select="+sessionFields,"PATCH",{phase:"closed",phase_revision:Number(s.phase_revision||0)+1});if(!r.ok)return reply({error:"Unable to close session"},503);return reply({session:r.data[0],role:"host"});}
  
+ if(b.action==="capture493"){
+  if(!["release","vote","note"].includes(b.captureAction)||typeof b.phase!=="string")return reply({error:"Invalid capture action"},400);
+  const r=await db("rpc/cw4_capture493","","POST",{p_code:s.code,p_hash:h,p_phase:b.phase,p_action:b.captureAction,p_value:typeof b.value==="string"?b.value:""});
+  return r.ok&&!r.data?.error?reply({ok:true}):reply({error:r.data?.error||"Capture unavailable"},409);
+ }
  const all=await db("cw4_members","session_id=eq."+s.id+"&select=table_no,seat_no,acknowledged_phase,last_seen_at,last_poll_at,late_admitted&order=table_no,seat_no");
  if(!all.ok)return reply({error:"Roster unavailable"},503);
  const active=[...new Set(all.data.map((x:any)=>x.table_no))];
  const teams=await db("cw4_teams","session_id=eq."+s.id+"&select="+fields);
  if(!teams.ok)return reply({error:"Team state unavailable"},503);
  const getTeam=(t:number)=>teams.data.find((x:any)=>x.table_no===t);
+ const capture=s.capture_version==="4.9.3";
+ const released=(p:string)=>!!s.discussion_released?.[p];
  const round=/^round[123]$/.test(s.phase)?Number(s.phase.slice(-1)):0;
  const owner=(t:number)=>{const roster=all.data.filter((x:any)=>x.table_no===t);const seats=roster.filter((x:any)=>!x.late_admitted).map((x:any)=>x.seat_no);const override=getTeam(t)?.owner_overrides?.[s.phase];return roster.some((x:any)=>x.seat_no===override)?override:seats.length?seats[(s.phase==="disruption"?Math.min(4,seats.length-1):["select","horizons"].includes(s.phase)?Math.min(3,seats.length-1):Math.max(0,round-1))%seats.length]:null;};
  const ready=(t:number)=>{const a=getTeam(t);return s.phase==='select'?validFutures(a?.futures):round?!!a&&Object.keys(a.picks).length===round:s.phase==='disruption'&&modern?!!a&&typeof a.reserve_choice==='string':s.phase==='horizons'?!!a&&['provision','dependency','assumption'].every(k=>typeof a.commitments?.[k]==='string'&&a.commitments[k].trim().length>0):false;};
@@ -116,6 +123,7 @@ Deno.serve(async(req)=>{
   if(!host)return reply({error:"Facilitator only"},403);
   const idx=phases.indexOf(s.phase);
   if(idx<0||idx>=phases.indexOf('complete')||b.phase!==s.phase)return reply({error:"Phase changed. Refresh."},409);
+  if(capture&&["campus","round1","reflection"].includes(s.phase)&&!released(s.phase))return reply({error:"Open table discussion before advancing"},409);
   if(!active.length)return reply({error:"At least one participant must join"},409);
   const missing=s.phase==='horizons'?active.filter(t=>!ready(t)):[];
   if(missing.length&&b.allowIncomplete!==true)return reply({error:"Outstanding commitments: tables "+missing.join(", ")+". Save them or explicitly complete without them."},409);
@@ -133,6 +141,8 @@ Deno.serve(async(req)=>{
   const t=member.table_no,a=getTeam(t);
   if(member.seat_no!==owner(t))return reply({error:"Only the current decision owner may commit"},403);
   if(!a||a.revision!==b.revision||ready(t))return reply({error:"Already committed or stale revision"},409);
+  if(capture&&s.phase==="round1"&&!released(s.phase))return reply({error:"Wait for the guided discussion"},409);
+  if(capture&&round&&!(typeof b.rationale==="string"&&b.rationale.trim().length>0&&b.rationale.length<=240))return reply({error:"Record a short table rationale"},400);
   let update:any;
   if(s.phase==='select'){
    if(!validFutures(b.futures)||!possible(b.futures,{},{}))return reply({error:"Choose three distinct affordable futures"},400);
@@ -147,7 +157,7 @@ Deno.serve(async(req)=>{
    if(!validFutures(a.futures)||Object.keys(a.picks).length!==round-1||!Number.isInteger(b.choice)||!CAT[k]?.[b.choice]?.[b.horizon])return reply({error:"Invalid investment"},400);
    const p={...a.picks,[k]:b.choice},h={...a.horizons,[k]:b.horizon};
    if(!possible(a.futures,p,h))return reply({error:"Insufficient capacity to complete portfolio"},400);
-   update={picks:p,horizons:h};
+   update={picks:p,horizons:h,...(capture?{discussion_notes:{...a.discussion_notes,[s.phase]:b.rationale.trim()}}:{})};
   }
   const r=await db("cw4_teams","session_id=eq."+s.id+"&table_no=eq."+t+"&revision=eq."+a.revision+"&select="+fields,"PATCH",{...update,revision:a.revision+1});
   if(!r.ok||!r.data.length)return reply({error:"Decision changed. Refresh."},409);
@@ -158,6 +168,19 @@ Deno.serve(async(req)=>{
 
  const mr=await db("cw4_members","session_id=eq."+s.id+"&select=table_no,seat_no,acknowledged_phase,last_seen_at,last_poll_at"+(host?"":"&table_no=eq."+member.table_no)+"&order=table_no,seat_no");
  if(!mr.ok)return reply({error:"Roster unavailable"},503);
- return reply({session:safe,role:host?"host":"participant",member,roster:mr.data,teams:(host?teams.data:teams.data.filter((x:any)=>x.table_no===member.table_no)).map((x:any)=>({...x,owner:owner(x.table_no),ready:ready(x.table_no)})),activeTables:host?active:[member.table_no],lateAdmissionAvailable:host&&modern&&["campus","arthur","baseline0","baseline1","baseline2","baseline3","select","round1","round2","round3"].includes(s.phase)});
+ let discussion:any=null;
+ if(capture){
+  const vr=await db("cw4_members","session_id=eq."+s.id+"&select=table_no,seat_no,discussion_votes"+(host?"":"&id=eq."+member.id));
+  if(!vr.ok)return reply({error:"Discussion capture unavailable"},503);
+  if(host){
+   const counts:any={},votes:any[]=[];
+   for(const p of ["campus","round1","reflection"]){
+    counts[p]=vr.data.filter((m:any)=>typeof m.discussion_votes?.[p]==="string").length;
+    if(released(p))for(const m of vr.data)if(m.discussion_votes?.[p])votes.push({phase:p,table:m.table_no,seat:m.seat_no,value:m.discussion_votes[p]});
+   }
+   discussion={counts,votes};
+  }else discussion={own:vr.data[0]?.discussion_votes||{}};
+ }
+ return reply({session:safe,role:host?"host":"participant",member,discussion,roster:mr.data,teams:(host?teams.data:teams.data.filter((x:any)=>x.table_no===member.table_no)).map((x:any)=>({...x,owner:owner(x.table_no),ready:ready(x.table_no)})),activeTables:host?active:[member.table_no],lateAdmissionAvailable:host&&modern&&["campus","arthur","baseline0","baseline1","baseline2","baseline3","select","round1","round2","round3"].includes(s.phase)});
  }catch{return reply({error:"Session request failed"},500);}
 });
