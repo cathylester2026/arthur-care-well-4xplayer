@@ -571,3 +571,14 @@ button:disabled{cursor:not-allowed;opacity:.56;transform:none}
  .shell .f38-select>.cards{height:auto;max-height:none;grid-auto-rows:auto}
  .shell .f38-select>.cards>.card{height:auto;max-height:none;min-height:0}
 }
+
+/* 4.8 design translation: accessible secondary content; journey reveal stays primary. */
+.f48-design,.f48-project{margin:14px 0;padding:12px;border:1px solid #c6dbd2;border-radius:12px;background:#f3f8f5;color:#193c32}
+.f48-design>summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.f48-design>summary::before{content:'▸';margin-right:.6em}
+.f48-design[open]>summary::before{content:'▾'}
+.f48-design>summary:focus-visible{outline:2px solid #00775a;outline-offset:3px}
+.f48-questions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:6px}
+.f48-questions>div{min-width:0;overflow-wrap:anywhere}
+.f48-questions p{margin:4px 0;line-height:1.4}
+@media(max-width:600px){.f48-questions{grid-template-columns:minmax(0,1fr)}.f48-design,.f48-project{padding:10px}}
