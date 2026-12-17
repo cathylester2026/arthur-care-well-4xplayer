@@ -1,0 +1,1 @@
+window.ARTHUR_CONFIG={supabaseUrl:"",supabaseAnonKey:"",gameVersion:"care-well-xp-4.9-facilitated",lobbyUrl:"https://rhtpyzkdzcjqksllggtn.supabase.co/functions/v1/care-well-lobby",lobbyPublishableKey:"sb_publishable_W_VtZyBxu7GNf_YhVHffzA_tC2pJkrC"};
