@@ -582,3 +582,13 @@ button:disabled{cursor:not-allowed;opacity:.56;transform:none}
 .f48-questions>div{min-width:0;overflow-wrap:anywhere}
 .f48-questions p{margin:4px 0;line-height:1.4}
 @media(max-width:600px){.f48-questions{grid-template-columns:minmax(0,1fr)}.f48-design,.f48-project{padding:10px}}
+
+/* 4.9 facilitator-only advisory pacing and synthesis */
+.f49-pacing,.f49-brief{border:1px solid #bdd6c9;border-radius:12px;background:#f4f9f6;color:#193c32;padding:12px;margin:12px 0;min-width:0}
+.f49-pacing summary,.f49-brief summary{cursor:pointer;font-weight:700;min-height:44px;padding-block:8px}
+.f49-clock{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
+.f49-clock progress,.f49-clock p,.f49-clock .actions{grid-column:1/-1;width:100%;margin:0}
+.f49-clock [data-f49="elapsed"]{text-align:right;font-variant-numeric:tabular-nums}
+.f49-clock button{min-height:44px}
+.f49-brief p{overflow-wrap:anywhere}
+@media(max-width:600px){.f49-clock{grid-template-columns:1fr}.f49-clock [data-f49="elapsed"]{text-align:left}.f49-clock .actions{flex-wrap:wrap}.f49-clock .actions button{min-width:0}}
