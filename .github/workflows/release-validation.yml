@@ -1,4 +1,4 @@
-name: XPlayer 4.9.3 guided workshop validation
+name: XPlayer 4.9.3 offline validation
 on:
   push:
     branches: [4.9-release-validation]
@@ -6,19 +6,14 @@ on:
 permissions:
   contents: read
 jobs:
-  capture-browser:
+  offline-and-regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node capture-api-test.mjs && node build-offline.mjs
+      - run: node capture-api-test.mjs && node build-offline.mjs && node design-translation-test.mjs && node rehearsal-30-test.mjs && node design-register-test.mjs
       - run: npm install --no-save --package-lock=false playwright@1.62.1 && npx playwright install --with-deps chromium
-      - run: node capture-browser-test.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: capture-browser-results
-          path: capture-browser-results.json
+      - run: node offline-browser-test.mjs
