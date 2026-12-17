@@ -1,0 +1,76 @@
+{
+  "engine": {
+    "portfolios": 687,
+    "parity": 2748,
+    "nonnegative": 2748,
+    "eligible": 1004,
+    "flat": 0,
+    "patterns": 30,
+    "helpedDistribution": {
+      "0": 172,
+      "1": 326,
+      "2": 144,
+      "3": 39,
+      "4": 6
+    },
+    "bestByReserve": {
+      "hold": {
+        "maxHelped": 4,
+        "eligible": 0,
+        "unchangedStatus": 0
+      },
+      "navigation": {
+        "maxHelped": 5,
+        "eligible": 347,
+        "unchangedStatus": 0
+      },
+      "capacity": {
+        "maxHelped": 4,
+        "eligible": 412,
+        "unchangedStatus": 0
+      },
+      "handoff": {
+        "maxHelped": 5,
+        "eligible": 245,
+        "unchangedStatus": 0
+      }
+    }
+  },
+  "requests": 520,
+  "oracleDigest": "fae4300c504dbf37533203a2ee784330d8f2ed5a9c200622263ba0b72454ac86",
+  "designChecks": 16488,
+  "exportChecks": 65,
+  "revealChecks": 60,
+  "workshops": [
+    {
+      "label": "Opening-day integrated",
+      "checks": 104,
+      "rendered": 74,
+      "renderIssues": []
+    },
+    {
+      "label": "Future protected",
+      "checks": 104,
+      "rendered": 74,
+      "renderIssues": []
+    },
+    {
+      "label": "Mixed with capacity response",
+      "checks": 104,
+      "rendered": 74,
+      "renderIssues": []
+    },
+    {
+      "label": "Handoff focused",
+      "checks": 104,
+      "rendered": 74,
+      "renderIssues": []
+    },
+    {
+      "label": "Lean departmental",
+      "checks": 104,
+      "rendered": 74,
+      "renderIssues": []
+    }
+  ]
+}
