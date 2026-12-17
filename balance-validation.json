@@ -1,0 +1,366 @@
+{
+  "baseline_engine": {
+    "portfolios": 687,
+    "parity": 2748,
+    "nonnegative": 2748,
+    "eligible": 1132,
+    "flat": 434,
+    "patterns": 27,
+    "helpedDistribution": {
+      "0": 362,
+      "1": 260,
+      "2": 61,
+      "3": 4
+    },
+    "bestByReserve": {
+      "hold": {
+        "maxHelped": 3,
+        "eligible": 0,
+        "unchangedStatus": 0
+      },
+      "navigation": {
+        "maxHelped": 4,
+        "eligible": 426,
+        "unchangedStatus": 0
+      },
+      "capacity": {
+        "maxHelped": 3,
+        "eligible": 461,
+        "unchangedStatus": 434
+      },
+      "handoff": {
+        "maxHelped": 3,
+        "eligible": 245,
+        "unchangedStatus": 0
+      }
+    }
+  },
+  "candidate_engine": {
+    "portfolios": 687,
+    "parity": 2748,
+    "nonnegative": 2748,
+    "eligible": 1004,
+    "flat": 0,
+    "patterns": 30,
+    "helpedDistribution": {
+      "0": 172,
+      "1": 326,
+      "2": 144,
+      "3": 39,
+      "4": 6
+    },
+    "bestByReserve": {
+      "hold": {
+        "maxHelped": 4,
+        "eligible": 0,
+        "unchangedStatus": 0
+      },
+      "navigation": {
+        "maxHelped": 5,
+        "eligible": 347,
+        "unchangedStatus": 0
+      },
+      "capacity": {
+        "maxHelped": 4,
+        "eligible": 412,
+        "unchangedStatus": 0
+      },
+      "handoff": {
+        "maxHelped": 5,
+        "eligible": 245,
+        "unchangedStatus": 0
+      }
+    }
+  },
+  "comparison": {
+    "hold_improved": 299,
+    "hold_unchanged": 388,
+    "hold_lower": 0,
+    "moment_improvements": {
+      "1": 108,
+      "2": 95,
+      "0": 97,
+      "3": 61
+    },
+    "moment_regressions": 0,
+    "eligible_reserves": 1004
+  },
+  "workshops": [
+    {
+      "label": "Opening-day integrated",
+      "titles": [
+        {
+          "name": "Access becomes a journey",
+          "choice": "Centralized registration",
+          "horizon": "now"
+        },
+        {
+          "name": "Care becomes connected",
+          "choice": "Shared diagnostic core",
+          "horizon": "now"
+        },
+        {
+          "name": "Operations become visible",
+          "choice": "Department autonomy",
+          "horizon": "now"
+        }
+      ],
+      "reserve": "hold",
+      "outcomes": [
+        {
+          "status": "helped",
+          "condition": "Connected"
+        },
+        {
+          "status": "helped",
+          "condition": "Connected"
+        },
+        {
+          "status": "fragile",
+          "condition": "Operationally vulnerable"
+        },
+        {
+          "status": "helped",
+          "condition": "Locally supported"
+        },
+        {
+          "status": "helped",
+          "condition": "Connected"
+        },
+        {
+          "status": "fragile",
+          "condition": "Operationally vulnerable"
+        }
+      ],
+      "remaining": [
+        0,
+        0,
+        0
+      ],
+      "checks": 104,
+      "programmatic_renderings": 74,
+      "render_issues": []
+    },
+    {
+      "label": "Future protected",
+      "titles": [
+        {
+          "name": "Access becomes a journey",
+          "choice": "Federated welcome",
+          "horizon": "enable"
+        },
+        {
+          "name": "Care distributes",
+          "choice": "Hybrid specialist network",
+          "horizon": "enable"
+        },
+        {
+          "name": "Work becomes intelligent",
+          "choice": "Mobile intelligent workflows",
+          "horizon": "enable"
+        }
+      ],
+      "reserve": "navigation",
+      "outcomes": [
+        {
+          "status": "helped",
+          "condition": "Manually supported"
+        },
+        {
+          "status": "hurt",
+          "condition": "Design gap"
+        },
+        {
+          "status": "fragile",
+          "condition": "Operationally vulnerable"
+        },
+        {
+          "status": "fragile",
+          "condition": "Operationally vulnerable"
+        },
+        {
+          "status": "hurt",
+          "condition": "Design gap"
+        },
+        {
+          "status": "fragile",
+          "condition": "Operationally vulnerable"
+        }
+      ],
+      "remaining": [
+        5,
+        4,
+        6
+      ],
+      "checks": 104,
+      "programmatic_renderings": 74,
+      "render_issues": []
+    },
+    {
+      "label": "Mixed with capacity response",
+      "titles": [
+        {
+          "name": "Access becomes a journey",
+          "choice": "Centralized registration",
+          "horizon": "now"
+        },
+        {
+          "name": "Care distributes",
+          "choice": "Hybrid specialist network",
+          "horizon": "enable"
+        },
+        {
+          "name": "Environments adapt",
+          "choice": "Purpose-built specialty",
+          "horizon": "now"
+        }
+      ],
+      "reserve": "capacity",
+      "outcomes": [
+        {
+          "status": "helped",
+          "condition": "Connected"
+        },
+        {
+          "status": "fragile",
+          "condition": "Operationally vulnerable"
+        },
+        {
+          "status": "fragile",
+          "condition": "Operationally vulnerable"
+        },
+        {
+          "status": "fragile",
+          "condition": "Manually supported"
+        },
+        {
+          "status": "fragile",
+          "condition": "Operationally vulnerable"
+        },
+        {
+          "status": "fragile",
+          "condition": "Operationally vulnerable"
+        }
+      ],
+      "remaining": [
+        2,
+        2,
+        2
+      ],
+      "checks": 104,
+      "programmatic_renderings": 74,
+      "render_issues": []
+    },
+    {
+      "label": "Handoff focused",
+      "titles": [
+        {
+          "name": "Access becomes a journey",
+          "choice": "Centralized registration",
+          "horizon": "now"
+        },
+        {
+          "name": "Care becomes connected",
+          "choice": "Department network",
+          "horizon": "now"
+        },
+        {
+          "name": "Care distributes",
+          "choice": "Hybrid specialist network",
+          "horizon": "enable"
+        }
+      ],
+      "reserve": "handoff",
+      "outcomes": [
+        {
+          "status": "helped",
+          "condition": "Connected"
+        },
+        {
+          "status": "helped",
+          "condition": "Coordinated pathway"
+        },
+        {
+          "status": "fragile",
+          "condition": "Operationally vulnerable"
+        },
+        {
+          "status": "fragile",
+          "condition": "Operationally vulnerable"
+        },
+        {
+          "status": "helped",
+          "condition": "Connected"
+        },
+        {
+          "status": "helped",
+          "condition": "Manually supported"
+        }
+      ],
+      "remaining": [
+        3,
+        0,
+        1
+      ],
+      "checks": 104,
+      "programmatic_renderings": 74,
+      "render_issues": []
+    },
+    {
+      "label": "Lean departmental",
+      "titles": [
+        {
+          "name": "Work becomes intelligent",
+          "choice": "Department workstations",
+          "horizon": "now"
+        },
+        {
+          "name": "Operations become visible",
+          "choice": "Department autonomy",
+          "horizon": "now"
+        },
+        {
+          "name": "Environments adapt",
+          "choice": "Purpose-built specialty",
+          "horizon": "now"
+        }
+      ],
+      "reserve": "hold",
+      "outcomes": [
+        {
+          "status": "fragile",
+          "condition": "Baseline supported"
+        },
+        {
+          "status": "fragile",
+          "condition": "Operationally vulnerable"
+        },
+        {
+          "status": "hurt",
+          "condition": "Design gap"
+        },
+        {
+          "status": "helped",
+          "condition": "Locally supported"
+        },
+        {
+          "status": "fragile",
+          "condition": "Operationally vulnerable"
+        },
+        {
+          "status": "fragile",
+          "condition": "Baseline supported"
+        }
+      ],
+      "remaining": [
+        3,
+        5,
+        4
+      ],
+      "checks": 104,
+      "programmatic_renderings": 74,
+      "render_issues": []
+    }
+  ],
+  "requests": 520
+}
