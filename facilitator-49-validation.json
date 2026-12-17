@@ -1,0 +1,86 @@
+{
+  "checks": 121,
+  "phases": 23,
+  "tables": 6,
+  "recorded": 18,
+  "registerCount": 185,
+  "recurringQuestions": [
+    {
+      "moment": "Specialist review",
+      "dimension": "Physical design",
+      "tables": [
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "question": "Which existing consult room can support a private review without promising specialist availability?"
+    },
+    {
+      "moment": "Transition home",
+      "dimension": "Physical design",
+      "tables": [
+        1,
+        2,
+        3,
+        5,
+        6
+      ],
+      "question": "What space is needed for understandable instructions and assisted follow-up?"
+    },
+    {
+      "moment": "Specialist review",
+      "dimension": "Operating dependency",
+      "tables": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "question": "How will local teams arrange an independent review if no specialist can be confirmed?"
+    },
+    {
+      "moment": "Arrival",
+      "dimension": "Operating dependency",
+      "tables": [
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "question": "Who maintains arrival information and owns exceptions across providers?"
+    },
+    {
+      "moment": "Arrival",
+      "dimension": "Future provision",
+      "tables": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "question": "What identity, network and wayfinding provisions should be protected for future shared intake?"
+    },
+    {
+      "moment": "Capacity pressure",
+      "dimension": "Future provision",
+      "tables": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "question": "What interoperable status, communication and flexible workpoint infrastructure should be protected?"
+    }
+  ],
+  "engineOracle": "fae4300c504dbf37533203a2ee784330d8f2ed5a9c200622263ba0b72454ac86",
+  "limitations": "Isolated pure-function and synthetic status tests, not real browser, live Postgres, or physical device tests."
+}
