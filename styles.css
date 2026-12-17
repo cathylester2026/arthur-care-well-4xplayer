@@ -592,3 +592,11 @@ button:disabled{cursor:not-allowed;opacity:.56;transform:none}
 .f49-clock button{min-height:44px}
 .f49-brief p{overflow-wrap:anywhere}
 @media(max-width:600px){.f49-clock{grid-template-columns:1fr}.f49-clock [data-f49="elapsed"]{text-align:left}.f49-clock .actions{flex-wrap:wrap}.f49-clock .actions button{min-width:0}}
+
+/* 4.9 release gate: constrain workshop comparisons and their intrinsic scene images at every viewport. The comparison table remains independently scrollable. */
+.xp-comparison,.xp-projection,.xp-comparison .xp-entry,.xp-comparison .card,.xp-projection .card{min-width:0;max-width:100%}
+.xp-comparison .xp-table-scroll{min-width:0;max-width:100%;overflow-x:auto}
+.xp-comparison .f371-scene,.xp-projection .f371-scene{min-width:0;max-width:100%;margin-inline:0}
+.xp-comparison .f371-scene img,.xp-projection .f371-scene img{display:block;width:100%;max-width:100%;height:auto;object-fit:contain}
+.xp-focus44 .f371-scene img{max-height:22vh}
+.xp-comparison .card,.xp-projection .card{overflow-wrap:anywhere}
