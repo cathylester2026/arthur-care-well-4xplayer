@@ -1,0 +1,41 @@
+name: XPlayer 4.9 release validation
+on:
+  push:
+    branches: [4.9-release-validation]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-and-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node design-translation-test.mjs && node rehearsal-30-test.mjs && node design-register-test.mjs && node facilitator-49-test.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.62.1 && npx playwright install --with-deps chromium
+      - run: node release-browser-test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-results
+          path: release-browser-results.json
+  postgres-late-admission:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: rehearsal
+          POSTGRES_DB: rehearsal
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 10s
+          --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: psql -h localhost -U postgres -d rehearsal -f release-admission-test.sql
+        env:
+          PGPASSWORD: rehearsal
