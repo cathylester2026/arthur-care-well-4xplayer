@@ -1,0 +1,678 @@
+[
+  {
+    "name": "access-0.webp",
+    "original": 56764,
+    "optimized": 37802,
+    "original_dimensions": [
+      650,
+      380
+    ],
+    "optimized_dimensions": [
+      650,
+      380
+    ]
+  },
+  {
+    "name": "access-1.webp",
+    "original": 56414,
+    "optimized": 36994,
+    "original_dimensions": [
+      650,
+      380
+    ],
+    "optimized_dimensions": [
+      650,
+      380
+    ]
+  },
+  {
+    "name": "access-2.webp",
+    "original": 85106,
+    "optimized": 59046,
+    "original_dimensions": [
+      650,
+      380
+    ],
+    "optimized_dimensions": [
+      650,
+      380
+    ]
+  },
+  {
+    "name": "adapt-0.webp",
+    "original": 48842,
+    "optimized": 32702,
+    "original_dimensions": [
+      650,
+      380
+    ],
+    "optimized_dimensions": [
+      650,
+      380
+    ]
+  },
+  {
+    "name": "adapt-1.webp",
+    "original": 47040,
+    "optimized": 31106,
+    "original_dimensions": [
+      650,
+      380
+    ],
+    "optimized_dimensions": [
+      650,
+      380
+    ]
+  },
+  {
+    "name": "adapt-2.webp",
+    "original": 51694,
+    "optimized": 34792,
+    "original_dimensions": [
+      650,
+      380
+    ],
+    "optimized_dimensions": [
+      650,
+      380
+    ]
+  },
+  {
+    "name": "connected-0.webp",
+    "original": 57078,
+    "optimized": 37630,
+    "original_dimensions": [
+      650,
+      380
+    ],
+    "optimized_dimensions": [
+      650,
+      380
+    ]
+  },
+  {
+    "name": "connected-1.webp",
+    "original": 83792,
+    "optimized": 58006,
+    "original_dimensions": [
+      650,
+      380
+    ],
+    "optimized_dimensions": [
+      650,
+      380
+    ]
+  },
+  {
+    "name": "connected-2.webp",
+    "original": 46650,
+    "optimized": 30282,
+    "original_dimensions": [
+      650,
+      380
+    ],
+    "optimized_dimensions": [
+      650,
+      380
+    ]
+  },
+  {
+    "name": "core-story.webp",
+    "original": 122152,
+    "optimized": 44958,
+    "original_dimensions": [
+      1200,
+      650
+    ],
+    "optimized_dimensions": [
+      900,
+      488
+    ]
+  },
+  {
+    "name": "department-network.webp",
+    "original": 42634,
+    "optimized": 16248,
+    "original_dimensions": [
+      920,
+      608
+    ],
+    "optimized_dimensions": [
+      832,
+      550
+    ]
+  },
+  {
+    "name": "digital-story.webp",
+    "original": 86762,
+    "optimized": 31970,
+    "original_dimensions": [
+      1200,
+      650
+    ],
+    "optimized_dimensions": [
+      900,
+      488
+    ]
+  },
+  {
+    "name": "distributed-0.webp",
+    "original": 78014,
+    "optimized": 53050,
+    "original_dimensions": [
+      650,
+      380
+    ],
+    "optimized_dimensions": [
+      650,
+      380
+    ]
+  },
+  {
+    "name": "distributed-1.webp",
+    "original": 85328,
+    "optimized": 58776,
+    "original_dimensions": [
+      650,
+      380
+    ],
+    "optimized_dimensions": [
+      650,
+      380
+    ]
+  },
+  {
+    "name": "distributed-2.webp",
+    "original": 81180,
+    "optimized": 55630,
+    "original_dimensions": [
+      650,
+      380
+    ],
+    "optimized_dimensions": [
+      650,
+      380
+    ]
+  },
+  {
+    "name": "human-guide.webp",
+    "original": 111422,
+    "optimized": 37224,
+    "original_dimensions": [
+      1536,
+      819
+    ],
+    "optimized_dimensions": [
+      900,
+      480
+    ]
+  },
+  {
+    "name": "lab-journey.webp",
+    "original": 40084,
+    "optimized": 14272,
+    "original_dimensions": [
+      890,
+      680
+    ],
+    "optimized_dimensions": [
+      720,
+      550
+    ]
+  },
+  {
+    "name": "legible-wayfinding.webp",
+    "original": 146718,
+    "optimized": 45704,
+    "original_dimensions": [
+      1672,
+      753
+    ],
+    "optimized_dimensions": [
+      900,
+      405
+    ]
+  },
+  {
+    "name": "operations-0.webp",
+    "original": 99184,
+    "optimized": 70172,
+    "original_dimensions": [
+      650,
+      380
+    ],
+    "optimized_dimensions": [
+      650,
+      380
+    ]
+  },
+  {
+    "name": "operations-1.webp",
+    "original": 99768,
+    "optimized": 70254,
+    "original_dimensions": [
+      650,
+      380
+    ],
+    "optimized_dimensions": [
+      650,
+      380
+    ]
+  },
+  {
+    "name": "operations-2.webp",
+    "original": 94718,
+    "optimized": 66632,
+    "original_dimensions": [
+      650,
+      380
+    ],
+    "optimized_dimensions": [
+      650,
+      380
+    ]
+  },
+  {
+    "name": "shift-arrival-central.webp",
+    "original": 105422,
+    "optimized": 47482,
+    "original_dimensions": [
+      1050,
+      580
+    ],
+    "optimized_dimensions": [
+      900,
+      497
+    ]
+  },
+  {
+    "name": "shift-arrival-department.webp",
+    "original": 98716,
+    "optimized": 44082,
+    "original_dimensions": [
+      1050,
+      580
+    ],
+    "optimized_dimensions": [
+      900,
+      497
+    ]
+  },
+  {
+    "name": "shift-arrival-federated.webp",
+    "original": 85224,
+    "optimized": 37774,
+    "original_dimensions": [
+      1050,
+      580
+    ],
+    "optimized_dimensions": [
+      900,
+      497
+    ]
+  },
+  {
+    "name": "shift-care-coordinator.webp",
+    "original": 126452,
+    "optimized": 57184,
+    "original_dimensions": [
+      1050,
+      580
+    ],
+    "optimized_dimensions": [
+      900,
+      497
+    ]
+  },
+  {
+    "name": "shift-care-local.webp",
+    "original": 43628,
+    "optimized": 20506,
+    "original_dimensions": [
+      1050,
+      580
+    ],
+    "optimized_dimensions": [
+      900,
+      497
+    ]
+  },
+  {
+    "name": "shift-care-shared.webp",
+    "original": 115302,
+    "optimized": 52156,
+    "original_dimensions": [
+      1050,
+      580
+    ],
+    "optimized_dimensions": [
+      900,
+      497
+    ]
+  },
+  {
+    "name": "shift-leave-fixed.webp",
+    "original": 96712,
+    "optimized": 44534,
+    "original_dimensions": [
+      1050,
+      580
+    ],
+    "optimized_dimensions": [
+      900,
+      497
+    ]
+  },
+  {
+    "name": "shift-leave-flex.webp",
+    "original": 89998,
+    "optimized": 41572,
+    "original_dimensions": [
+      1050,
+      580
+    ],
+    "optimized_dimensions": [
+      900,
+      497
+    ]
+  },
+  {
+    "name": "shift-leave-response.webp",
+    "original": 174110,
+    "optimized": 81726,
+    "original_dimensions": [
+      1050,
+      580
+    ],
+    "optimized_dimensions": [
+      900,
+      497
+    ]
+  },
+  {
+    "name": "visual-arrival-outcome.webp",
+    "original": 13672,
+    "optimized": 6818,
+    "original_dimensions": [
+      199,
+      190
+    ],
+    "optimized_dimensions": [
+      199,
+      190
+    ]
+  },
+  {
+    "name": "visual-arrival.webp",
+    "original": 28028,
+    "optimized": 13168,
+    "original_dimensions": [
+      406,
+      241
+    ],
+    "optimized_dimensions": [
+      406,
+      241
+    ]
+  },
+  {
+    "name": "visual-campus.webp",
+    "original": 25624,
+    "optimized": 13188,
+    "original_dimensions": [
+      405,
+      147
+    ],
+    "optimized_dimensions": [
+      405,
+      147
+    ]
+  },
+  {
+    "name": "visual-consult.webp",
+    "original": 26144,
+    "optimized": 11686,
+    "original_dimensions": [
+      400,
+      234
+    ],
+    "optimized_dimensions": [
+      400,
+      234
+    ]
+  },
+  {
+    "name": "visual-coordination.webp",
+    "original": 23632,
+    "optimized": 11088,
+    "original_dimensions": [
+      405,
+      234
+    ],
+    "optimized_dimensions": [
+      405,
+      234
+    ]
+  },
+  {
+    "name": "visual-departure-pending.webp",
+    "original": 12930,
+    "optimized": 6916,
+    "original_dimensions": [
+      195,
+      137
+    ],
+    "optimized_dimensions": [
+      195,
+      137
+    ]
+  },
+  {
+    "name": "visual-diagnostics-outcome.webp",
+    "original": 12760,
+    "optimized": 6284,
+    "original_dimensions": [
+      193,
+      190
+    ],
+    "optimized_dimensions": [
+      193,
+      190
+    ]
+  },
+  {
+    "name": "visual-disruption.webp",
+    "original": 26480,
+    "optimized": 12034,
+    "original_dimensions": [
+      406,
+      234
+    ],
+    "optimized_dimensions": [
+      406,
+      234
+    ]
+  },
+  {
+    "name": "visual-future-home.webp",
+    "original": 122774,
+    "optimized": 44700,
+    "original_dimensions": [
+      1200,
+      680
+    ],
+    "optimized_dimensions": [
+      1000,
+      567
+    ]
+  },
+  {
+    "name": "visual-imaging.webp",
+    "original": 22466,
+    "optimized": 10332,
+    "original_dimensions": [
+      405,
+      241
+    ],
+    "optimized_dimensions": [
+      405,
+      241
+    ]
+  },
+  {
+    "name": "visual-lab.webp",
+    "original": 24720,
+    "optimized": 11090,
+    "original_dimensions": [
+      405,
+      241
+    ],
+    "optimized_dimensions": [
+      405,
+      241
+    ]
+  },
+  {
+    "name": "visual-portrait.webp",
+    "original": 16648,
+    "optimized": 7682,
+    "original_dimensions": [
+      400,
+      183
+    ],
+    "optimized_dimensions": [
+      400,
+      183
+    ]
+  },
+  {
+    "name": "visual-readiness-pending.webp",
+    "original": 11284,
+    "optimized": 5778,
+    "original_dimensions": [
+      201,
+      137
+    ],
+    "optimized_dimensions": [
+      201,
+      137
+    ]
+  },
+  {
+    "name": "visual-readiness.webp",
+    "original": 24908,
+    "optimized": 10572,
+    "original_dimensions": [
+      400,
+      232
+    ],
+    "optimized_dimensions": [
+      400,
+      232
+    ]
+  },
+  {
+    "name": "visual-reflection.webp",
+    "original": 17356,
+    "optimized": 7286,
+    "original_dimensions": [
+      405,
+      232
+    ],
+    "optimized_dimensions": [
+      405,
+      232
+    ]
+  },
+  {
+    "name": "visual-remote-review.webp",
+    "original": 20012,
+    "optimized": 9062,
+    "original_dimensions": [
+      405,
+      234
+    ],
+    "optimized_dimensions": [
+      405,
+      234
+    ]
+  },
+  {
+    "name": "visual-review-pending.webp",
+    "original": 11208,
+    "optimized": 5730,
+    "original_dimensions": [
+      206,
+      136
+    ],
+    "optimized_dimensions": [
+      206,
+      136
+    ]
+  },
+  {
+    "name": "visual-transition.webp",
+    "original": 29760,
+    "optimized": 13870,
+    "original_dimensions": [
+      406,
+      232
+    ],
+    "optimized_dimensions": [
+      406,
+      232
+    ]
+  },
+  {
+    "name": "wellness-story.webp",
+    "original": 82462,
+    "optimized": 30998,
+    "original_dimensions": [
+      1200,
+      650
+    ],
+    "optimized_dimensions": [
+      900,
+      488
+    ]
+  },
+  {
+    "name": "work-0.webp",
+    "original": 72030,
+    "optimized": 47374,
+    "original_dimensions": [
+      650,
+      380
+    ],
+    "optimized_dimensions": [
+      650,
+      380
+    ]
+  },
+  {
+    "name": "work-1.webp",
+    "original": 67734,
+    "optimized": 44344,
+    "original_dimensions": [
+      650,
+      380
+    ],
+    "optimized_dimensions": [
+      650,
+      380
+    ]
+  },
+  {
+    "name": "work-2.webp",
+    "original": 66072,
+    "optimized": 42990,
+    "original_dimensions": [
+      650,
+      380
+    ],
+    "optimized_dimensions": [
+      650,
+      380
+    ]
+  }
+]

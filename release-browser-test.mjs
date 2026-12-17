@@ -4,7 +4,7 @@ import http from 'node:http';
 import { chromium } from 'playwright';
 import {handler,db} from './release-late-handler-test.mjs';
 const snapshots=JSON.parse(await fs.readFile('rehearsal-snapshots.json','utf8'));
-const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css'};
+const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css','.webp':'image/webp'};
 const server=http.createServer(async(req,res)=>{
  const file=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
  if(req.method==='POST'&&file==='functions/v1/care-well-lobby'){
@@ -14,12 +14,12 @@ const server=http.createServer(async(req,res)=>{
   }catch(e){res.writeHead(500);return res.end(JSON.stringify({error:String(e)}));}
  }
 
- if(!['index.html','config.js','design-moments.js','design-ui.js','asset-bundle.js','app.js','design-register.js','facilitator-49.js','styles.css'].includes(file)){res.writeHead(404);return res.end();}
+ if(!['index.html','config.js','design-moments.js','design-ui.js','asset-bundle.js','app.js','design-register.js','facilitator-49.js','facilitator-visual-492.js','styles.css'].includes(file)&&!/^assets\/[a-z0-9-]+\.webp$/.test(file)){res.writeHead(404);return res.end();}
  try{res.writeHead(200,{'Content-Type':mime[file.slice(file.lastIndexOf('.'))]});res.end(await fs.readFile(file));}catch{res.writeHead(404);res.end()}
 });
 await new Promise(r=>server.listen(8799,'127.0.0.1',r));
 const base='http://127.0.0.1:8799/';
-let browser;
+let browser;let hostScenes=0,decodedImages=0;
 const errors=[],overflow=[],results=[];
 try{
  browser=await chromium.launch({headless:true});
@@ -38,6 +38,15 @@ try{
     await page.locator('#app').waitFor();
     const o=await page.evaluate(()=>({w:document.documentElement.scrollWidth,v:innerWidth,body:document.querySelector('#app').innerText.length}));
     assert(o.body>40,phase+' blank');
+    if(d.role==='host'&&!['lobby','closed'].includes(phase)){
+      const scene=page.locator('.f492-story');assert.equal(await scene.count(),1,phase+' missing visual');
+      assert(await scene.locator('.f492-question').innerText());
+      await scene.locator('img').evaluate(img=>img.decode());hostScenes++;decodedImages++;
+      assert(await page.locator('[data-action="xp-projector"]').isVisible());
+    }
+    const sceneImages=page.locator('img:visible');
+    for(const img of await sceneImages.all()) { const src=await img.getAttribute('src');if(src?.startsWith('assets/')){await img.evaluate(el=>{el.loading='eager';return el.decode()});decodedImages++;} }
+
     if(o.w>o.v+2)overflow.push({width,phase,role:d.role,scroll:o.w,viewport:o.v});
     count++;
    }
@@ -52,7 +61,7 @@ try{
   const popup=await popupPromise;
   await popup.waitForLoadState();
   await popup.locator('.xp-projection').waitFor();
-  assert(await popup.locator('.xp-projection').innerText());
+  assert(await popup.locator('.xp-projection').innerText());await popup.locator('.f492-visual img').evaluate(img=>img.decode());assert(await popup.locator('.f492-question').innerText());
   assert(!(await popup.locator('body').innerText()).includes('Private link'));
   await popup.close();
   results.push({width,height,phaseRoleRenders:count,clock:'pass',projector:'pass'});
@@ -101,8 +110,8 @@ try{
  assert.equal(db.cw4_members.filter(m=>m.session_id===db.cw4_sessions.find(s=>s.code===code).id).length,4);
  results.push({connectedBrowserContexts:5,transport:'actual HTTP to edge handler, mock database',rejoin:'pass',offlineReconnect:'pass',privateLateAdmission:'pass'});
  await lateCtx.close();for(const x of people)await x.ctx.close();await hostContext.close();
- console.log(JSON.stringify({results,errors,overflow},null,2));
- await fs.writeFile('release-browser-results.json',JSON.stringify({results,errors,overflow},null,2));
+ console.log(JSON.stringify({results,errors,overflow,hostScenes,decodedImages},null,2));
+ await fs.writeFile('release-browser-results.json',JSON.stringify({results,errors,overflow,hostScenes,decodedImages},null,2));
  assert.equal(errors.length,0,'browser page errors');
  assert.equal(overflow.length,0,'horizontal document overflow');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
