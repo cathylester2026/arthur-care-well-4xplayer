@@ -68,3 +68,4 @@ for(const next of ['arthur','baseline0','baseline1','baseline2','baseline3','sel
 }
 await call('commit',{...h,token:added[0].token,phase:'select',revision:0,futures:['access','connected','adapt']},403);
 console.log('PASS',requests,'handler requests, two simultaneous late admissions, re-entry preserves same seat, original owners retained, wrong role/stale/full/empty table denied (mock database, not PostgreSQL)');
+export {handler,db};
