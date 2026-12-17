@@ -1,1 +1,1 @@
-window.ARTHUR_CONFIG = { supabaseUrl:"", supabaseAnonKey:"", gameVersion:"care-well-xp-4.8-design", lobbyUrl:"http://127.0.0.1:8799/functions/v1/care-well-lobby", lobbyPublishableKey:"isolated-test-only" };
+window.ARTHUR_CONFIG = { supabaseUrl:"", supabaseAnonKey:"", gameVersion:"care-well-xp-4.9-facilitated", lobbyUrl:"http://127.0.0.1:8799/functions/v1/care-well-lobby", lobbyPublishableKey:"isolated-test-only" };
