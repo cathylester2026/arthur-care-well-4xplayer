@@ -1,0 +1,20 @@
+name: Hosted rehearsal validation
+on:
+  push:
+    branches: [4.9-release-validation]
+    paths: ['.github/workflows/hosted-rehearsal.yml']
+permissions:
+  contents: read
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node design-translation-test.mjs
+      - run: node hosted-rehearsal-test.mjs
+        env:
+          REHEARSAL_PUBLISHABLE_KEY: 'sb_publishable_W_VtZyBxu7GNf_YhVHffzA_tC2pJkrC'
