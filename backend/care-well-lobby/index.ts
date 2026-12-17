@@ -34,8 +34,9 @@ Deno.serve(async(req)=>{
  const b=JSON.parse(raw);if(!b||typeof b!=="object")return reply({error:"Invalid request"},400);
  if(b.action==="create"){
  // Creation is a public pilot endpoint; no personal details accepted. Host token is returned only once.
+ if(b.engineVersion!=="3.9.2-balance")return reply({error:"Isolated balance candidate only"},409);
  const t=b.tables,n=b.seats;if(!Number.isInteger(t)||t<1||t>20||!Number.isInteger(n)||n<1||n>10)return reply({error:"Invalid table configuration"},400);
- const secret=token();const r=await db("cw4_sessions","select="+sessionFields,"POST",{table_count:t,seats_per_table:n,host_hash:await hash(secret),engine_version:b.engineVersion==="3.9.1"?"3.9.1":"legacy"});
+ const secret=token();const r=await db("cw4_sessions","select="+sessionFields,"POST",{table_count:t,seats_per_table:n,host_hash:await hash(secret),engine_version:"3.9.2-balance"});
  if(!r.ok)return reply({error:"Session creation failed"},503);
  return reply({session:r.data[0],token:secret,role:"host"});
  }
@@ -44,8 +45,8 @@ Deno.serve(async(req)=>{
  if(!sr.ok)return reply({error:"Session service unavailable"},503);
  const s=sr.data[0];if(!s||Date.parse(s.expires_at)<=Date.now())return reply({error:"Session not found or expired"},404);
  const {host_hash,...safe}=s;
- const modern=s.engine_version==="3.9.1";
- if(modern!==(b.engineVersion==="3.9.1"))return reply({error:"Workshop engine version differs. Use the matching game release or start a new session."},409);
+ const modern=s.engine_version==="3.9.2-balance";
+ if(!modern||b.engineVersion!=="3.9.2-balance")return reply({error:"Workshop engine version differs. Use the matching game release or start a new session."},409);
  if(b.action==="join"){
  if(s.phase!=="lobby")return reply({error:"Session is closed"},409);
  const t=b.table;if(!Number.isInteger(t)||t<1||t>s.table_count)return reply({error:"Invalid table number"},400);
