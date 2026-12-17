@@ -20,7 +20,7 @@ function designScene(id,index,variant='card'){
  const n=Math.max(0,Math.min(2,Number(index)||0));
  const m=momentById(safe);
  const alt=`Illustrative ${m?.shift||'ACHC'} scene: ${m?.choices[n]?.title||'future state'}`;
- return `<span class="design-scene ${variant}"><img src="assets/${safe}-${n}.webp" loading="lazy" alt="${escapeHTML(alt)}"><span class="scene-number">${String(n+1).padStart(2,'0')}</span></span>`;
+ return `<span class="design-scene ${variant}"><img src="${assetURL('assets/'+safe+'-'+n+'.webp')}" loading="lazy" alt="${escapeHTML(alt)}"><span class="scene-number">${String(n+1).padStart(2,'0')}</span></span>`;
 }
 function designSceneCallouts(c){
  const short=text=>escapeHTML(text.length>145?text.slice(0,142)+'…':text);
